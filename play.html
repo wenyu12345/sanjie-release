@@ -2041,6 +2041,11 @@ function boot() {
         for (let i = 0; i < 2600; i++) tickLogic(0.05);
         draw(); hud();
       }
+      const at = parts.find(p => p.indexOf('at') === 0 && p.indexOf('=') > 0);
+      if (at) {
+        const xy = at.split('=')[1].split('_').map(Number);
+        if (xy.length === 2 && isFinite(xy[0]) && isFinite(xy[1])) camTo(xy[0] * WW - VW / 2, xy[1] * WH - VH / 2);
+      }
       return;
     }
     pickFaction();
