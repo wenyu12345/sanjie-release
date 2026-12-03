@@ -8,9 +8,9 @@
   "sha256": "e91446e8b027cc57a23ce2301b3e86f843ce99cf8e4bb46c5ab27c87b4cafe2a",
   "published": "2026-12-04",
   "notes": "像素小人重制：发式/袍身/双臂/兵器俱在，不再是色块|三城各有五档练级区（1/10/22/32/44 级），地图扩到横向3屏、纵向3.2屏|新增越境抢怪：可遣弟子跨主城抢怪，收益 +50%，城破则五区归你|新增敌修游走：他会来你的练级区抢怪，路上撞见即 PK|菜单内可检查更新并直接下载安装",
-  "apk_url": "https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/sanjie-1.2.apk",
-  "apk_url_backup": "https://cdn.jsdelivr.net/gh/wenyu12345/sanjie-release@main/sanjie-1.2.apk",
-  "apk_name": "sanjie-1.2.apk",
+  "apk_url": "https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/sanjie-1.2-e91446e8.apk",
+  "apk_url_backup": "https://cdn.jsdelivr.net/gh/wenyu12345/sanjie-release@main/sanjie-1.2-e91446e8.apk",
+  "apk_name": "sanjie-1.2-e91446e8.apk",
   "download_page": "https://aka.doubaocdn.com/s/VGUZkon7tY",
   "web_play": "https://aka.doubaocdn.com/s/rtskhEYglS",
   "repo": "https://github.com/wenyu12345/sanjie-release"
