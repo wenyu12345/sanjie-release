@@ -148,7 +148,7 @@ const huntsOf = f => HUNT.filter(h => h.owner === f);
 /* 练级区归属随主城归属：夺下某城，其五区即归我 */
 const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
 /* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
-const APP_VER = '1.4.0';
+const APP_VER = '1.4.1';
 const VER_URLS = [
   'https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
   'https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
@@ -805,12 +805,12 @@ function resolveArmy(u) {
   const t = S.cities[tid];
   if (u.side === 'you') {
     const atk = u.power * rnd(0.9, 1.2);
-    const def = (t.hp * 0.7 + t.army * 0.8) * rnd(0.9, 1.15);
+    const def = cityGuard(tid) * rnd(0.92, 1.12);
     if (atk > def) {
-      const dmg = Math.round((atk - def) / 5) + 8;
+      const dmg = Math.round((atk - def) / 3) + 10;
       t.hp -= dmg; t.army = Math.max(0, t.army - Math.round(def * 0.3));
       S.silver += 300; addFx('掠资300', armyPos(tid).x, armyPos(tid).y, '#e8c87a');
-      logLine('⚔ 我师抵 ' + FACTION[tid].city + '：城防 -' + dmg + '，掠资 300');
+      logLine('⚔ 我师破 ' + FACTION[tid].city + ' 阵：城防 -' + dmg + '，掠资 300');
       if (t.hp <= 0) {
         t.owner = 'you'; t.hp = 90; t.hpMax = Math.max(90, t.hpMax);
         const loot = Math.round((t.res || 0) * 0.5) + (t.spec || 0) * SPEC[tid].price;
@@ -819,8 +819,11 @@ function resolveArmy(u) {
         checkWin();
       }
     } else {
-      logLine('✘ 我师伐 ' + FACTION[tid].name + ' 受阻，折返');
-      S.silver = Math.max(0, S.silver - 120);
+      // 攻不下也不白跑：撞塌一段城墙，下回更好打
+      const chip = Math.max(8, Math.round(atk * 0.4));
+      t.hp = Math.max(1, t.hp - chip);
+      t.army = Math.max(0, t.army - Math.round(atk * 0.12));
+      logLine('✘ 我师攻 ' + FACTION[tid].city + ' 受阻折返，但撞塌城防 ' + chip);
     }
     return;
   }
@@ -1182,14 +1185,28 @@ function recruit() {
   logLine('＋ 募得 ' + d.name + '（' + d.path + '，资质 ' + d.apt + '）');
   return true;
 }
+/* 出征战力：门人是刀锋，城兵是墙，门阶是帅旗 */
+function marchPower() {
+  const disc = S.disciples.reduce((s, d) => s + Fof(d), 0);
+  const c = S.cities[S.faction];
+  return Math.round(disc * 1.4 + (c.army || 0) * 0.9 + S.rank * 15);
+}
+/* 守势：城防与守兵各占一半，城防被打掉，守势就塌 */
+function cityGuard(id) {
+  const t = S.cities[id];
+  return Math.round((t.hp || 0) * 0.55 + (t.army || 0) * 0.75);
+}
 function dispatch(target) {
   const t = S.cities[target];
   if (!t || t.owner === 'you') return '该城已属我';
   if (S.silver < 260) return '军资不足（需 260）';
   S.silver -= 260;
-  const power = Math.round(S.cities[S.faction].army * 0.75 + S.disciples.reduce((s, d) => s + Fof(d), 0) * 0.5);
+  const power = marchPower();
+  // 起兵即抽走本城守备，出征期间营门虚
+  const home = S.cities[S.faction];
+  home.army = Math.max(0, Math.round(home.army * 0.85));
   sendArmy(S.faction, target, 'you', power);
-  logLine('⚔ 我集结 ' + power + ' 众出征 ' + FACTION[target].city + '，本城守备变薄');
+  logLine('⚔ 我集结 ' + power + ' 众出征 ' + FACTION[target].city + '（敌守势 ' + cityGuard(target) + '），本城守备变薄');
   // 第三城实时抄后路
   const third = ['xian', 'mo', 'yao'].filter(k => k !== target && k !== S.faction)[0];
   const tc = S.cities[third];
@@ -2315,12 +2332,15 @@ window.doRecruit = function () { const r = recruit(); if (r !== true) toastText(
 function openWar(force) {
   const targets = force ? [force] : ['xian', 'mo', 'yao'].filter(k => k !== S.faction && S.cities[k].owner !== 'you');
   if (!targets.length) return modal('<div class="mt">三城已归我</div><button class="mb ghost" onclick="closeModal()">关闭</button>');
+  const pw = marchPower();
   const rows = targets.map(k => {
     const c = S.cities[k];
     return '<button class="mb" onclick="doWar(\'' + k + '\')">伐 ' + FACTION[k].name + ' · ' + FACTION[k].city +
-      '<span class="sub">城防 ' + Math.round(c.hp) + '/' + c.hpMax + ' · 兵 ' + Math.round(c.army) + ' · ' + CITY_LEVEL[Math.min(5, c.bldg - 1)] + '</span></button>';
+      '<span class="sub">守势 ' + cityGuard(k) + ' · 城防 ' + Math.round(c.hp) + '/' + c.hpMax + ' · 兵 ' + Math.round(c.army) +
+      ' · ' + CITY_LEVEL[Math.min(5, c.bldg - 1)] + (pw > cityGuard(k) ? ' · 可下' : ' · 势弱') + '</span></button>';
   }).join('');
-  modal('<div class="mt">兴兵</div><div class="ms">军资 260 两。集结起兵本城守备立减 15%，第三城当场侦知、立刻发兵抄你本营——不是回合制。</div>' +
+  modal('<div class="mt">兴兵</div><div class="ms">我军可集 <b>' + pw + '</b> 众（门人战力 ×1.4 + 城兵 ×0.9 + 门阶 ×15）。军资 260 两，起兵后本城守备变薄，第三城若侦知会立刻发兵抄你本营。</div>' +
+    '<div class="ms" style="color:#b9a583">攻不下不白跑：撞塌一段城防，守势随之塌，多撞两回即可破城。</div>' +
     rows + '<button class="mb ghost" onclick="closeModal()">按兵不动</button>');
 }
 window.doWar = function (k) { const r = dispatch(k); if (r !== true) toastText(r); closeModal(); hud(); save(); };
@@ -2538,6 +2558,7 @@ function boot() {
         if (parts.indexOf('store') >= 0) openStore();
         else if (parts.indexOf('disc') >= 0) openDisc(0);
       }
+      if (parts.indexOf('war') >= 0) openWar();
       if (at) {
         const xy = at.split('=')[1].split('_').map(Number);
         if (xy.length === 2 && isFinite(xy[0]) && isFinite(xy[1])) camTo(xy[0] * WW - VW / 2, xy[1] * WH - VH / 2);
