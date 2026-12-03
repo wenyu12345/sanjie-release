@@ -1,0 +1,17 @@
+{
+  "app": "三界争衡",
+  "package": "com.xiaoyao.sanjie",
+  "version": "1.4.0",
+  "version_code": 6,
+  "mode": "器物入用 · 库房换装 · 丹药符阵",
+  "size_kb": 600,
+  "sha256": "37c94bf5e979affc31bc8af019c9073001d26c761d601ff277be1d89afbf5ef0",
+  "published": "2026-12-04",
+  "notes": "门人这回真用东西了：出门前自库房挑更趁手的法宝/道袍/灵佩换上，旧的归库；坊市照买，战利照捡，三路齐通|丹药按品阶回气：气血见底自己服丹，死斗力竭也能续命脱身，不必抬回丹房躺|符箓临阵消耗：金刚符卸力、雷击符引雷、神行符赶路、斩执符斩断异化|阵盘护城：困仙阵/护山阵卸攻城锋芒，杀阵反噬来犯之军|丹房照丹方开炉，成丹率定成败，药材尽废也会损；器坊只出法宝道袍灵佩，等级越高越出好货|外观跟着装备走：兵器换成伞、幡、斧、弓、索、重剑各有其形，腰带按道袍品阶改色，灵佩为头顶一点光|卷宗里新增库房：一件件数清，谁佩着也写明白；门人面板能一键自库房换装",
+  "apk_url": "https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/sanjie-1.4.0-37c94bf5.apk",
+  "apk_url_backup": "https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk",
+  "apk_name": "sanjie.apk",
+  "download_page": "https://aka.doubaocdn.com/s/VTN0UVb146",
+  "web_play": "https://aka.doubaocdn.com/s/pnJuyDNRAK",
+  "repo": "https://github.com/wenyu12345/sanjie-release"
+}

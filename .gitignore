@@ -1,0 +1,6 @@
+_cred.ps1
+hdr.txt
+*.tok
+rel.json
+*.body.json
+publish.ps1
