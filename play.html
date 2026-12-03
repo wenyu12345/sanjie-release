@@ -70,7 +70,7 @@ window.onerror = function (m, s, l, c, e) {
   return false;
 };
 /* ================= 三界争衡 · 沙盒核心逻辑 ================= */
-const DATA = {"items":[{"id":"F01","name":"铁脊剑","cat":"法宝","R":1,"price":25,"st":[2,4,0,0,0,0],"aff":"开山4；铁骨2","note":"淬铁长剑，山门弟子标配。"},{"id":"F02","name":"青竹杖","cat":"法宝","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元4；引雷2","note":"青竹削成，引气入门。"},{"id":"F03","name":"牛角弓","cat":"法宝","R":1,"price":25,"st":[0,0,3,0,0,3],"aff":"疾风3；洞察3","note":"牛角为臂，射程短促。"},{"id":"F04","name":"玄铁重剑","cat":"法宝","R":2,"price":75,"st":[4,7,0,0,0,0],"aff":"开山7；铁骨4","note":"玄铁浇筑，一剑一分山。"},{"id":"F05","name":"流云索","cat":"法宝","R":2,"price":75,"st":[0,0,11,0,0,0],"aff":"踏虚6；疾风5","note":"柔索缠身，快过眼。"},{"id":"F06","name":"断岳刀","cat":"法宝","R":3,"price":225,"st":[0,16,-8,0,0,0],"aff":"开山12；蓄势4；滞涩4(负)","note":"斩断山岳，代价动作迟滞。"},{"id":"F07","name":"九幽幡","cat":"法宝","R":3,"price":225,"st":[0,0,0,0,16,-8],"aff":"引雷11；归元5；执念4(负)","note":"幡动阴风起，心随幡乱。"},{"id":"F08","name":"镇岳剑","cat":"法宝","R":4,"price":675,"st":[8,16,0,4,0,0],"aff":"开山16；铁骨8；卸力4","note":"镇山之器，重不可撼。"},{"id":"F09","name":"混元伞","cat":"法宝","R":4,"price":675,"st":[5,0,0,23,0,0],"aff":"卸力14；固守9；龟息5","note":"一伞遮万法。"},{"id":"F10","name":"开天","cat":"法宝","R":5,"price":2000,"st":[0,36,-16,0,0,0],"aff":"开山26；蓄势10；斩执(特殊)；滞涩8(负)","note":"开山之力，斩执自持。"},{"id":"A01","name":"粗麻道袍","cat":"道袍","R":1,"price":25,"st":[3,0,0,3,0,0],"aff":"铁骨3；卸力3","note":"入门弟子粗麻一身。"},{"id":"A02","name":"云纹法衣","cat":"道袍","R":2,"price":75,"st":[0,0,0,6,5,0],"aff":"卸力6；引雷5","note":"云纹流转，法力缓出。"},{"id":"A03","name":"紫霞羽衣","cat":"道袍","R":3,"price":225,"st":[0,0,0,10,8,0],"aff":"卸力10；归元8","note":"霞光化羽，法术难透。"},{"id":"A04","name":"玄水甲","cat":"道袍","R":4,"price":675,"st":[12,0,0,16,0,0],"aff":"铁骨12；卸力16","note":"水行不侵，重甲不滞。"},{"id":"A05","name":"九霄法袍","cat":"道袍","R":5,"price":2000,"st":[8,0,0,17,15,0],"aff":"卸力17；归元15；龟息8","note":"九霄垂护，道体自愈。"},{"id":"B01","name":"桃木符","cat":"灵佩","R":1,"price":25,"st":[0,0,0,0,0,6],"aff":"天命6","note":"桃木辟邪，微增气运。"},{"id":"B02","name":"赤铜印","cat":"灵佩","R":2,"price":75,"st":[0,0,0,0,0,11],"aff":"天命6；洞察5","note":"赤铜压印，断人吉凶。"},{"id":"B03","name":"北斗佩","cat":"灵佩","R":3,"price":225,"st":[0,0,0,0,0,18],"aff":"天命10；洞察8","note":"北斗指路，险中求活。"},{"id":"B04","name":"镇魂玉","cat":"灵佩","R":4,"price":675,"st":[14,0,0,0,0,14],"aff":"天命14；铁骨14","note":"镇魂护魄，心神不散。"},{"id":"B05","name":"混沌珠","cat":"灵佩","R":5,"price":2000,"st":[0,0,0,0,0,10],"aff":"天命20；洞察14；吞灵(特殊)；执念12(负)","note":"珠含混沌，福祸同体。"},{"id":"P01","name":"回气丹","cat":"丹药","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元6","note":"回气，presentType=7 魔药/法力。"},{"id":"P02","name":"醒神丹","cat":"丹药","R":1,"price":25,"st":[0,0,0,0,0,6],"aff":"洞察6","note":"清心，presentType=9 魔法习得。"},{"id":"P03","name":"锻体丹","cat":"丹药","R":2,"price":75,"st":[11,0,0,0,0,0],"aff":"铁骨6；龟息5","note":"炼体，presentType=0 HP。"},{"id":"P04","name":"洗髓丹","cat":"丹药","R":3,"price":225,"st":[12,0,0,0,6,0],"aff":"铁骨12；归元6","note":"洗髓换骨，presentType=8 回复。"},{"id":"P05","name":"破境丹","cat":"丹药","R":4,"price":675,"st":[14,0,0,0,14,0],"aff":"铁骨14；归元14","note":"助力破境，presentType=1 蓄力。"},{"id":"P06","name":"九转金丹","cat":"丹药","R":5,"price":2000,"st":[16,0,0,0,16,8],"aff":"铁骨16；归元16；天命8","note":"九转功成，presentType=4 法。"},{"id":"C01","name":"神行符","cat":"符箓","R":1,"price":25,"st":[0,0,6,0,0,0],"aff":"踏虚6","note":"tempValue 型，速+，一战有效。"},{"id":"C02","name":"金刚符","cat":"符箓","R":2,"price":75,"st":[0,0,0,11,0,0],"aff":"卸力6；固守5","note":"tempValue 型，御+。"},{"id":"C03","name":"雷击符","cat":"符箓","R":3,"price":225,"st":[0,0,0,0,12,6],"aff":"引雷12；洞察6","note":"tempValue 型，法+。"},{"id":"C04","name":"斩执符","cat":"符箓","R":4,"price":675,"st":[0,28,0,0,0,0],"aff":"斩执(特殊)；开山28","note":"特殊：强制解除一次异化。"},{"id":"Z01","name":"聚灵阵","cat":"阵法","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元6","note":"范围内法力回复+，effectAroundTenantValue_。"},{"id":"Z02","name":"护山阵","cat":"阵法","R":2,"price":75,"st":[0,0,0,11,0,0],"aff":"卸力11","note":"范围内御+，山门防御。"},{"id":"Z03","name":"杀阵","cat":"阵法","R":3,"price":225,"st":[0,18,0,0,0,0],"aff":"开山18","note":"范围内力+，敌入则伤。"},{"id":"Z04","name":"困仙阵","cat":"阵法","R":5,"price":2000,"st":[0,0,-32,32,0,0],"aff":"滞涩16(负)；卸力32","note":"敌速-，御+，负向词条拉满。"}],"recipes":[{"id":"D01","name":"回气丹","R":1,"elem":"水","m1":"晨露·水","m2":"青竹汁·木","m3":"灵泉水·水","rate":0.68,"cost":18,"out":"P01"},{"id":"D02","name":"醒神丹","R":1,"elem":"木","m1":"薄荷叶·木","m2":"松针·木","m3":"柏子·水","rate":0.72,"cost":18,"out":"P02"},{"id":"D03","name":"锻体丹","R":2,"elem":"土","m1":"铁骨草·火","m2":"黄精·土","m3":"地龙砂·土","rate":0.72,"cost":54,"out":"P03"},{"id":"D04","name":"洗髓丹","R":3,"elem":"金","m1":"玄铁粉·金","m2":"白芨·土","m3":"寒潭水·水","rate":0.65,"cost":104,"out":"P04"},{"id":"D05","name":"破境丹","R":4,"elem":"火","m1":"赤炎果·火","m2":"朱砂·火","m3":"地火心·火","rate":0.75,"cost":165,"out":"P05"},{"id":"D06","name":"九转金丹","R":5,"elem":"金","m1":"九转藤·木","m2":"金精·金","m3":"天雷液·水","rate":0.28,"cost":236,"out":"P06"},{"id":"D07","name":"定魂丹","R":3,"elem":"木","m1":"安魂木·木","m2":"茯神·土","m3":"忘川水·水","rate":0.32,"cost":104,"out":null},{"id":"D08","name":"狂血丹","R":4,"elem":"火","m1":"血参·火","m2":"朱砂·火","m3":"赤铜屑·金","rate":0.35,"cost":165,"out":null},{"id":"D09","name":"解执丹","R":4,"elem":"水","m1":"忘忧草·木","m2":"寒潭水·水","m3":"冰魄·水","rate":0.68,"cost":165,"out":null},{"id":"D10","name":"换骨丹","R":5,"elem":"土","m1":"龙骨粉·土","m2":"黄泉土·土","m3":"地髓·火","rate":0.72,"cost":236,"out":null},{"id":"D11","name":"洗尘丹","R":2,"elem":"木","m1":"艾叶·木","m2":"竹沥·水","m3":"露水·水","rate":0.69,"cost":54,"out":null},{"id":"D12","name":"聚灵散","R":1,"elem":"水","m1":"灵泉水·水","m2":"萤石粉·金","m3":"晨露·水","rate":0.72,"cost":18,"out":null}]};
+const DATA = {"items":[{"id":"F01","name":"铁脊剑","cat":"法宝","R":1,"price":25,"st":[2,4,0,0,0,0],"aff":"开山4；铁骨2","note":"淬铁长剑，山门弟子标配。"},{"id":"F02","name":"青竹杖","cat":"法宝","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元4；引雷2","note":"青竹削成，引气入门。"},{"id":"F03","name":"牛角弓","cat":"法宝","R":1,"price":25,"st":[0,0,3,0,0,3],"aff":"疾风3；洞察3","note":"牛角为臂，射程短促。"},{"id":"F04","name":"玄铁重剑","cat":"法宝","R":2,"price":75,"st":[4,7,0,0,0,0],"aff":"开山7；铁骨4","note":"玄铁浇筑，一剑一分山。"},{"id":"F05","name":"流云索","cat":"法宝","R":2,"price":75,"st":[0,0,11,0,0,0],"aff":"踏虚6；疾风5","note":"柔索缠身，快过眼。"},{"id":"F06","name":"断岳刀","cat":"法宝","R":3,"price":225,"st":[0,16,-8,0,0,0],"aff":"开山12；蓄势4；滞涩4(负)","note":"斩断山岳，代价动作迟滞。"},{"id":"F07","name":"九幽幡","cat":"法宝","R":3,"price":225,"st":[0,0,0,0,16,-8],"aff":"引雷11；归元5；执念4(负)","note":"幡动阴风起，心随幡乱。"},{"id":"F08","name":"镇岳剑","cat":"法宝","R":4,"price":675,"st":[8,16,0,4,0,0],"aff":"开山16；铁骨8；卸力4","note":"镇山之器，重不可撼。"},{"id":"F09","name":"混元伞","cat":"法宝","R":4,"price":675,"st":[5,0,0,23,0,0],"aff":"卸力14；固守9；龟息5","note":"一伞遮万法。"},{"id":"F10","name":"开天","cat":"法宝","R":5,"price":2000,"st":[0,36,-16,0,0,0],"aff":"开山26；蓄势10；斩执(特殊)；滞涩8(负)","note":"开山之力，斩执自持。"},{"id":"A01","name":"粗麻道袍","cat":"道袍","R":1,"price":25,"st":[3,0,0,3,0,0],"aff":"铁骨3；卸力3","note":"入门弟子粗麻一身。"},{"id":"A02","name":"云纹法衣","cat":"道袍","R":2,"price":75,"st":[0,0,0,6,5,0],"aff":"卸力6；引雷5","note":"云纹流转，法力缓出。"},{"id":"A03","name":"紫霞羽衣","cat":"道袍","R":3,"price":225,"st":[0,0,0,10,8,0],"aff":"卸力10；归元8","note":"霞光化羽，法术难透。"},{"id":"A04","name":"玄水甲","cat":"道袍","R":4,"price":675,"st":[12,0,0,16,0,0],"aff":"铁骨12；卸力16","note":"水行不侵，重甲不滞。"},{"id":"A05","name":"九霄法袍","cat":"道袍","R":5,"price":2000,"st":[8,0,0,17,15,0],"aff":"卸力17；归元15；龟息8","note":"九霄垂护，道体自愈。"},{"id":"B01","name":"桃木符","cat":"灵佩","R":1,"price":25,"st":[0,0,0,0,0,6],"aff":"天命6","note":"桃木辟邪，微增气运。"},{"id":"B02","name":"赤铜印","cat":"灵佩","R":2,"price":75,"st":[0,0,0,0,0,11],"aff":"天命6；洞察5","note":"赤铜压印，断人吉凶。"},{"id":"B03","name":"北斗佩","cat":"灵佩","R":3,"price":225,"st":[0,0,0,0,0,18],"aff":"天命10；洞察8","note":"北斗指路，险中求活。"},{"id":"B04","name":"镇魂玉","cat":"灵佩","R":4,"price":675,"st":[14,0,0,0,0,14],"aff":"天命14；铁骨14","note":"镇魂护魄，心神不散。"},{"id":"B05","name":"混沌珠","cat":"灵佩","R":5,"price":2000,"st":[0,0,0,0,0,10],"aff":"天命20；洞察14；吞灵(特殊)；执念12(负)","note":"珠含混沌，福祸同体。"},{"id":"P01","name":"回气丹","cat":"丹药","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元6","note":"回气，presentType=7 魔药/法力。"},{"id":"P02","name":"醒神丹","cat":"丹药","R":1,"price":25,"st":[0,0,0,0,0,6],"aff":"洞察6","note":"清心，presentType=9 魔法习得。"},{"id":"P03","name":"锻体丹","cat":"丹药","R":2,"price":75,"st":[11,0,0,0,0,0],"aff":"铁骨6；龟息5","note":"炼体，presentType=0 HP。"},{"id":"P04","name":"洗髓丹","cat":"丹药","R":3,"price":225,"st":[12,0,0,0,6,0],"aff":"铁骨12；归元6","note":"洗髓换骨，presentType=8 回复。"},{"id":"P05","name":"破境丹","cat":"丹药","R":4,"price":675,"st":[14,0,0,0,14,0],"aff":"铁骨14；归元14","note":"助力破境，presentType=1 蓄力。"},{"id":"P06","name":"九转金丹","cat":"丹药","R":5,"price":2000,"st":[16,0,0,0,16,8],"aff":"铁骨16；归元16；天命8","note":"九转功成，presentType=4 法。"},{"id":"C01","name":"神行符","cat":"符箓","R":1,"price":25,"st":[0,0,6,0,0,0],"aff":"踏虚6","note":"tempValue 型，速+，一战有效。"},{"id":"C02","name":"金刚符","cat":"符箓","R":2,"price":75,"st":[0,0,0,11,0,0],"aff":"卸力6；固守5","note":"tempValue 型，御+。"},{"id":"C03","name":"雷击符","cat":"符箓","R":3,"price":225,"st":[0,0,0,0,12,6],"aff":"引雷12；洞察6","note":"tempValue 型，法+。"},{"id":"C04","name":"斩执符","cat":"符箓","R":4,"price":675,"st":[0,28,0,0,0,0],"aff":"斩执(特殊)；开山28","note":"特殊：强制解除一次异化。"},{"id":"Z01","name":"聚灵阵","cat":"阵法","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元6","note":"范围内法力回复+，effectAroundTenantValue_。"},{"id":"Z02","name":"护山阵","cat":"阵法","R":2,"price":75,"st":[0,0,0,11,0,0],"aff":"卸力11","note":"范围内御+，山门防御。"},{"id":"Z03","name":"杀阵","cat":"阵法","R":3,"price":225,"st":[0,18,0,0,0,0],"aff":"开山18","note":"范围内力+，敌入则伤。"},{"id":"Z04","name":"困仙阵","cat":"阵法","R":5,"price":2000,"st":[0,0,-32,32,0,0],"aff":"滞涩16(负)；卸力32","note":"敌速-，御+，负向词条拉满。"},{"id":"P07","name":"定魂丹","cat":"丹药","R":3,"price":225,"st":[0,0,0,4,8,6],"aff":"归元8；洞察6；固守4","note":"定魂压执，心魔起时自服，执念散一层。"},{"id":"P08","name":"狂血丹","cat":"丹药","R":4,"price":675,"st":[0,24,0,0,0,-8],"aff":"开山16；蓄势8；执念4(负)","note":"一战狂血，力大涨，战后道心损五分，久服成瘾。"},{"id":"P09","name":"解执丹","cat":"丹药","R":4,"price":675,"st":[8,0,0,0,14,0],"aff":"斩执(特殊)；归元14；铁骨8","note":"强断一次异化，断得干净，也忘一段事。"},{"id":"P10","name":"换骨丹","cat":"丹药","R":5,"price":2000,"st":[32,0,0,0,0,-8],"aff":"铁骨20；龟息12；异变8(负)","note":"换骨洗髓，单维上限暴涨，形貌随之走样。"},{"id":"P11","name":"洗尘丹","cat":"丹药","R":2,"price":75,"st":[0,0,0,5,6,0],"aff":"归元6；卸力5","note":"洗尘去垢，清一层负面词条。"},{"id":"P12","name":"聚灵散","cat":"丹药","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元6","note":"聚灵入药，炼丹耗材减两成。"}],"recipes":[{"id":"D01","name":"回气丹","R":1,"elem":"水","m1":"晨露·水","m2":"青竹汁·木","m3":"灵泉水·水","rate":0.68,"cost":18,"out":"P01"},{"id":"D02","name":"醒神丹","R":1,"elem":"木","m1":"薄荷叶·木","m2":"松针·木","m3":"柏子·水","rate":0.72,"cost":18,"out":"P02"},{"id":"D03","name":"锻体丹","R":2,"elem":"土","m1":"铁骨草·火","m2":"黄精·土","m3":"地龙砂·土","rate":0.72,"cost":54,"out":"P03"},{"id":"D04","name":"洗髓丹","R":3,"elem":"金","m1":"玄铁粉·金","m2":"白芨·土","m3":"寒潭水·水","rate":0.65,"cost":104,"out":"P04"},{"id":"D05","name":"破境丹","R":4,"elem":"火","m1":"赤炎果·火","m2":"朱砂·火","m3":"地火心·火","rate":0.75,"cost":165,"out":"P05"},{"id":"D06","name":"九转金丹","R":5,"elem":"金","m1":"九转藤·木","m2":"金精·金","m3":"天雷液·水","rate":0.28,"cost":236,"out":"P06"},{"id":"D07","name":"定魂丹","R":3,"elem":"木","m1":"安魂木·木","m2":"茯神·土","m3":"忘川水·水","rate":0.32,"cost":104,"out":"P07"},{"id":"D08","name":"狂血丹","R":4,"elem":"火","m1":"血参·火","m2":"朱砂·火","m3":"赤铜屑·金","rate":0.35,"cost":165,"out":"P08"},{"id":"D09","name":"解执丹","R":4,"elem":"水","m1":"忘忧草·木","m2":"寒潭水·水","m3":"冰魄·水","rate":0.68,"cost":165,"out":"P09"},{"id":"D10","name":"换骨丹","R":5,"elem":"土","m1":"龙骨粉·土","m2":"黄泉土·土","m3":"地髓·火","rate":0.72,"cost":236,"out":"P10"},{"id":"D11","name":"洗尘丹","R":2,"elem":"木","m1":"艾叶·木","m2":"竹沥·水","m3":"露水·水","rate":0.69,"cost":54,"out":"P11"},{"id":"D12","name":"聚灵散","R":1,"elem":"水","m1":"灵泉水·水","m2":"萤石粉·金","m3":"晨露·水","rate":0.72,"cost":18,"out":"P12"}]};
 
 const W = [0.8, 1.0, 0.5, 0.5, 0.6, 0.2];
 const ATTR = ['体魄', '力', '速', '御', '法', '运'];
@@ -148,7 +148,7 @@ const huntsOf = f => HUNT.filter(h => h.owner === f);
 /* 练级区归属随主城归属：夺下某城，其五区即归我 */
 const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
 /* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
-const APP_VER = '1.4.1';
+const APP_VER = '1.5.0';
 const VER_URLS = [
   'https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
   'https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
@@ -223,16 +223,57 @@ function pillInStore() {
   if (!p.length) return null;
   return p.sort((a, b) => b.R - a.R)[0];
 }
-function usePill(d, why) {
+/* 按场合挑丹：先解执、再狂血、再洗尘，其余按品阶回气 */
+function pickPill(d, why) {
+  const has = id => (S.inv[id] || 0) > 0;
+  if (d.mo && has('P09')) return 'P09';
+  if (d.mo && has('P07')) return 'P07';
+  if (/力不|力竭|死斗/.test(why) && has('P08')) return 'P08';
+  if (has('P11') && (d.injured > 0 || (d.addict || 0) > 0)) return 'P11';
   const p = pillInStore();
-  if (!p) return false;
-  S.inv[p.id]--;
-  if (S.inv[p.id] <= 0) delete S.inv[p.id];
+  return p ? p.id : null;
+}
+function usePill(d, why) {
+  const id = pickPill(d, why);
+  if (!id) return false;
+  const p = itemOf(id);
+  S.inv[id]--; if (S.inv[id] <= 0) delete S.inv[id];
   S.use = S.use || {}; S.use.pill = (S.use.pill || 0) + 1;
+  S.use['p' + id] = (S.use['p' + id] || 0) + 1;
+  addFx('服 ' + p.name, d.x, d.y - 0.03, '#d8b0e0');
+
+  if (id === 'P09' || id === 'P07') {
+    d.mo = false; d.injured = 0;
+    if (id === 'P09') {
+      S.merit += 2;
+      d.exp = Math.round((d.exp || 0) * 0.9);
+      logLine('✦ ' + d.name + ' 服解执丹（4 品），执念强断，自异化回身；道心 +2，忘却一段修行');
+    } else {
+      logLine('✦ ' + d.name + ' 服定魂丹（3 品），心魔压住，执念散一层');
+    }
+    return true;
+  }
+  if (id === 'P08') {
+    d.rage = (d.rage || 0) + 1;
+    S.merit -= 5;
+    d.addict = (d.addict || 0) + 1;
+    if (d.addict >= 3 && !d.mo) {
+      d.mo = true;
+      addFx('血毒异化', d.x, d.y - 0.05, '#e06060');
+      logLine('☠ ' + d.name + ' 三服狂血丹，血毒入心，就此异化');
+    }
+    logLine('✦ ' + d.name + ' ' + why + '，服狂血丹（4 品）血涌，力涨三成；道心 -5（已瘾 ' + d.addict + ' 次）');
+    return true;
+  }
+  if (id === 'P11') {
+    d.injured = 0; d.addict = 0;
+    d.hp = Math.min(d.hpMax, d.hp + Math.round(d.hpMax * 0.15));
+    logLine('✦ ' + d.name + ' 服洗尘丹（2 品），伤与毒俱清一层');
+    return true;
+  }
   const heal = Math.round(d.hpMax * (0.32 + p.R * 0.1));
   d.hp = Math.min(d.hpMax, d.hp + heal);
   d.injured = 0;
-  addFx('服 ' + p.name, d.x, d.y - 0.03, '#d8b0e0');
   logLine('✦ ' + d.name + ' ' + why + '，服' + p.name + '（' + p.R + ' 品），气血回 ' + heal);
   return true;
 }
@@ -265,7 +306,7 @@ function rawF(d) {
   return f * (S.faction === 'mo' ? 1.08 : (S.faction === 'yao' ? 0.97 : 1));
 }
 function Fof(d) { const f = rawF(d); return d.mo ? f * 1.5 : f; }
-function isAlien(d) { return rawF(d) > capOf(d.path); }
+function isAlien(d) { return rawF(d) > capOf(d.path) * (1 + 0.1 * (d.bone || 0)); }
 function need(lv) { return Math.round(12 * Math.pow(lv, 1.35)); }
 function addExp(d, amt) {
   d.exp += amt;
@@ -490,6 +531,20 @@ function disciplesTick(dt) {
     if (d.pillCd > 0) d.pillCd -= dt;
     if (d.hp < d.hpMax * 0.42 && d.pillCd <= 0 && d.injured <= 0) {
       if (usePill(d, '气力不济')) { d.pillCd = 14; }
+    }
+    // 已异化的弟子：有解执/定魂丹就先吃丹，没有才动斩执符
+    if (d.mo && ((S.inv.P09 || 0) > 0 || (S.inv.P07 || 0) > 0)) {
+      usePill(d, '执念缠身');
+    }
+    // 换骨丹：修行将抵上限时服下，上限再抬一截
+    if (!d.mo && d.lv >= LN() - 2 && (S.inv.P10 || 0) > 0 && (d.pillCd || 0) <= 0) {
+      S.inv.P10--; if (S.inv.P10 <= 0) delete S.inv.P10;
+      d.bone = (d.bone || 0) + 1;
+      d.hpMax = Math.round(d.hpMax * 1.08);
+      d.pillCd = 14;
+      S.use = S.use || {}; S.use.pP10 = (S.use.pP10 || 0) + 1;
+      addFx('换骨', d.x, d.y - 0.04, '#c0d0a0');
+      logLine('✦ ' + d.name + ' 服换骨丹（5 品），筋骨重铸，上限 +10%，气血 +8%（形貌有异）');
     }
     // 斩执符：把已异化的弟子从执念里拽回来
     if (d.mo && (S.inv.C04 || 0) > 0) {
@@ -739,7 +794,7 @@ function duel(d, r) {
   const pf = Fof(d), ef = r.F;
   const k = ef / Math.max(1, pf);
   const pdmg = clamp(0.17 * k, 0.03, 0.55);
-  const edmg = clamp(0.17 / k, 0.03, 0.55);
+  const edmg = clamp(0.17 / k * ((d.rage || 0) > 0 ? 1.3 : 1), 0.03, 0.55);
   d.hp -= d.hpMax * pdmg;
   r.hp -= r.hpMax * edmg;
   d.cd = 0.9;
@@ -753,7 +808,7 @@ function duel(d, r) {
       logLine('✦ ' + d.name + ' 与 ' + r.name + ' 死斗，服丹续命，勉力脱身');
       return;
     }
-    d.hp = 1; d.injured = 6; d.raidZone = null;
+    d.hp = 1; d.injured = 6; d.raidZone = null; d.rage = 0;
     S.pkLoss = (S.pkLoss || 0) + 1;
     logLine('☠ ' + d.name + ' 于' + huntOf(r.hunt).n + ' 遭遇 ' + FACTION[r.city].name + '修士 ' + r.name +
       '（' + r.lv + '级），力不能敌，负伤遁回');
@@ -771,6 +826,7 @@ function roamerDown(r, d) {
   if (ec) { ec.army = Math.max(0, ec.army - Math.round(r.F * 0.12)); ec.res = Math.max(0, ec.res - 60); }
   addExp(d, 60 + r.lv * 22);
   d.fights++;
+  d.rage = 0;
   addFx('+' + sil, r.x, r.y - 2.2, '#e8c87a');
   logLine('⚔ ' + d.name + ' 于' + z.n + ' 阵斩' + FACTION[r.city].name + '修士 ' + r.name +
     '（' + r.lv + '级），夺银 ' + sil + '，' + FACTION[r.city].name + ' 兵势 -' + Math.round(r.F * 0.12));
@@ -901,7 +957,9 @@ function autoLedger(dt) {
         const r = pick(rec);
         const p = itemOf(r.out);
         if (p) {
-          S.mats -= 1;
+          // 聚灵散：炉边撒一把，药材两成不耗
+          const saveMats = (S.inv.P12 || 0) > 0 && Math.random() < 0.2;
+          if (!saveMats) S.mats -= 1;
           if (Math.random() < Math.min(0.95, r.rate * (0.75 + dan * 0.08))) {
             S.inv[p.id] = (S.inv[p.id] || 0) + 1;
             S.use = S.use || {}; S.use.brew = (S.use.brew || 0) + 1;
@@ -2558,7 +2616,12 @@ function boot() {
         if (parts.indexOf('store') >= 0) openStore();
         else if (parts.indexOf('disc') >= 0) openDisc(0);
       }
+      if (parts.indexOf('pills') >= 0) {
+        DATA.items.filter(x => x.cat === '丹药').forEach(x => { S.inv[x.id] = (S.inv[x.id] || 0) + 2; });
+        draw(); hud();
+      }
       if (parts.indexOf('war') >= 0) openWar();
+      if (parts.indexOf('store') >= 0 && parts.indexOf('kit') < 0) openStore();
       if (at) {
         const xy = at.split('=')[1].split('_').map(Number);
         if (xy.length === 2 && isFinite(xy[0]) && isFinite(xy[1])) camTo(xy[0] * WW - VW / 2, xy[1] * WH - VH / 2);
