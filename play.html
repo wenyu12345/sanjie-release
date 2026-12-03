@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>三界争衡</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1210;color:#e8dcc8;
+  font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;
+  image-rendering:pixelated;image-rendering:crisp-edges}
+#hud{position:fixed;top:0;left:0;right:0;z-index:5;padding:7px 10px 0;
+  background:linear-gradient(180deg,rgba(16,18,14,.96),rgba(16,18,14,.72) 70%,rgba(16,18,14,0));
+  pointer-events:none;font-size:11px}
+#hud .r1{display:flex;justify-content:space-between;align-items:center;color:#c8b79b}
+#hud .r1 span:first-child{color:#e8c87a;font-weight:600;font-size:13px}
+#hud .rank{background:#33291f;border:1px solid #57432c;border-radius:6px;padding:2px 6px;color:#e8c87a}
+#hud .r2{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;color:#b7a88c}
+#hud .r2 span{background:rgba(34,28,22,.85);border:1px solid #3a2f22;border-radius:6px;padding:2px 6px}
+#hud .hp{height:4px;margin-top:6px;background:rgba(0,0,0,.6);border-radius:3px;overflow:hidden}
+#hud .hp i{display:block;height:100%;background:linear-gradient(90deg,#6b8f4a,#c8b756)}
+#log{position:fixed;left:8px;right:8px;bottom:74px;z-index:4;pointer-events:auto;
+  font-size:10px;line-height:1.5;color:#c0b090;background:rgba(10,14,11,.55);
+  border-radius:8px;padding:5px 8px;max-height:56px;overflow:hidden}
+#log p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log .l1{opacity:.6}#log .l2{opacity:.35}
+#bar{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;gap:6px;padding:8px 10px 10px;
+  background:linear-gradient(0deg,rgba(12,16,13,.98),rgba(12,16,13,.7) 70%,rgba(12,16,13,0))}
+#bar button{flex:1;padding:11px 0;border-radius:11px;border:1px solid #57432c;
+  background:rgba(51,41,31,.92);color:#e8c87a;font-size:14px;font-weight:600}
+#bar button.small{flex:0 0 52px;font-size:13px}
+#bar button.war{background:#5a3020;border-color:#8a5030;color:#f0c090}
+#app .intro{position:fixed;inset:0;z-index:8;padding:34px 20px;overflow:auto;
+  background:radial-gradient(120% 80% at 50% 0%,#20281d 0%,#101512 55%,#0a0d0b 100%)}
+#app .it{font-size:26px;font-weight:700;color:#e8c87a;letter-spacing:2px;text-align:center;margin-top:14vh}
+#app .is{font-size:13px;color:#a89880;line-height:1.75;text-align:center;margin:10px 0 22px}
+#app .pk{display:block;width:100%;text-align:left;margin-bottom:10px;padding:14px;
+  background:rgba(33,27,21,.9);border:1px solid #57432c;border-radius:12px;color:#e8dcc8}
+#app .pt{display:block;font-size:16px;font-weight:600}
+#app .ps{display:block;font-size:12px;color:#9c8c74;margin-top:5px;line-height:1.6}
+.mask{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.72);
+  display:flex;align-items:flex-end;justify-content:center;padding:0}
+.modal{width:100%;max-width:520px;max-height:78vh;overflow:auto;
+  background:#1c1813;border:1px solid #6b5230;border-radius:16px 16px 0 0;padding:16px 14px 22px}
+.modal .mt{font-size:16px;font-weight:700;color:#e8c87a;margin-bottom:8px}
+.modal .ms{font-size:12px;color:#a89880;line-height:1.7;margin-bottom:7px}
+.modal .mb{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 13px;
+  background:#33291f;border:1px solid #57432c;border-radius:10px;color:#e8dcc8;font-size:14px}
+.modal .mb.ghost{background:#241d17;color:#8f7f66;text-align:center}
+.modal .mb .sub{display:block;font-size:11px;color:#9c8c74;margin-top:4px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"></div>
+<div id="log"></div>
+<div id="app"></div>
+<div id="bar">
+  <button id="pause" class="small">❚❚</button>
+  <button id="speed" class="small">x1</button>
+  <button id="roster">门人</button>
+  <button id="war" class="war">兴兵</button>
+  <button id="menu">卷宗</button>
+</div>
+<script>
+window.onerror = function (m, s, l, c, e) {
+  document.title = 'ERR ' + m + ' @' + l + ':' + c;
+  try { var d = document.getElementById('dbg'); if (d) d.textContent = document.title + '\n' + (e && e.stack || ''); } catch (x) {}
+  return false;
+};
+/* ================= 三界争衡 · 沙盒核心逻辑 ================= */
+const DATA = {"items":[{"id":"F01","name":"铁脊剑","cat":"法宝","R":1,"price":25,"st":[2,4,0,0,0,0],"aff":"开山4；铁骨2","note":"淬铁长剑，山门弟子标配。"},{"id":"F02","name":"青竹杖","cat":"法宝","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元4；引雷2","note":"青竹削成，引气入门。"},{"id":"F03","name":"牛角弓","cat":"法宝","R":1,"price":25,"st":[0,0,3,0,0,3],"aff":"疾风3；洞察3","note":"牛角为臂，射程短促。"},{"id":"F04","name":"玄铁重剑","cat":"法宝","R":2,"price":75,"st":[4,7,0,0,0,0],"aff":"开山7；铁骨4","note":"玄铁浇筑，一剑一分山。"},{"id":"F05","name":"流云索","cat":"法宝","R":2,"price":75,"st":[0,0,11,0,0,0],"aff":"踏虚6；疾风5","note":"柔索缠身，快过眼。"},{"id":"F06","name":"断岳刀","cat":"法宝","R":3,"price":225,"st":[0,16,-8,0,0,0],"aff":"开山12；蓄势4；滞涩4(负)","note":"斩断山岳，代价动作迟滞。"},{"id":"F07","name":"九幽幡","cat":"法宝","R":3,"price":225,"st":[0,0,0,0,16,-8],"aff":"引雷11；归元5；执念4(负)","note":"幡动阴风起，心随幡乱。"},{"id":"F08","name":"镇岳剑","cat":"法宝","R":4,"price":675,"st":[8,16,0,4,0,0],"aff":"开山16；铁骨8；卸力4","note":"镇山之器，重不可撼。"},{"id":"F09","name":"混元伞","cat":"法宝","R":4,"price":675,"st":[5,0,0,23,0,0],"aff":"卸力14；固守9；龟息5","note":"一伞遮万法。"},{"id":"F10","name":"开天","cat":"法宝","R":5,"price":2000,"st":[0,36,-16,0,0,0],"aff":"开山26；蓄势10；斩执(特殊)；滞涩8(负)","note":"开山之力，斩执自持。"},{"id":"A01","name":"粗麻道袍","cat":"道袍","R":1,"price":25,"st":[3,0,0,3,0,0],"aff":"铁骨3；卸力3","note":"入门弟子粗麻一身。"},{"id":"A02","name":"云纹法衣","cat":"道袍","R":2,"price":75,"st":[0,0,0,6,5,0],"aff":"卸力6；引雷5","note":"云纹流转，法力缓出。"},{"id":"A03","name":"紫霞羽衣","cat":"道袍","R":3,"price":225,"st":[0,0,0,10,8,0],"aff":"卸力10；归元8","note":"霞光化羽，法术难透。"},{"id":"A04","name":"玄水甲","cat":"道袍","R":4,"price":675,"st":[12,0,0,16,0,0],"aff":"铁骨12；卸力16","note":"水行不侵，重甲不滞。"},{"id":"A05","name":"九霄法袍","cat":"道袍","R":5,"price":2000,"st":[8,0,0,17,15,0],"aff":"卸力17；归元15；龟息8","note":"九霄垂护，道体自愈。"},{"id":"B01","name":"桃木符","cat":"灵佩","R":1,"price":25,"st":[0,0,0,0,0,6],"aff":"天命6","note":"桃木辟邪，微增气运。"},{"id":"B02","name":"赤铜印","cat":"灵佩","R":2,"price":75,"st":[0,0,0,0,0,11],"aff":"天命6；洞察5","note":"赤铜压印，断人吉凶。"},{"id":"B03","name":"北斗佩","cat":"灵佩","R":3,"price":225,"st":[0,0,0,0,0,18],"aff":"天命10；洞察8","note":"北斗指路，险中求活。"},{"id":"B04","name":"镇魂玉","cat":"灵佩","R":4,"price":675,"st":[14,0,0,0,0,14],"aff":"天命14；铁骨14","note":"镇魂护魄，心神不散。"},{"id":"B05","name":"混沌珠","cat":"灵佩","R":5,"price":2000,"st":[0,0,0,0,0,10],"aff":"天命20；洞察14；吞灵(特殊)；执念12(负)","note":"珠含混沌，福祸同体。"},{"id":"P01","name":"回气丹","cat":"丹药","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元6","note":"回气，presentType=7 魔药/法力。"},{"id":"P02","name":"醒神丹","cat":"丹药","R":1,"price":25,"st":[0,0,0,0,0,6],"aff":"洞察6","note":"清心，presentType=9 魔法习得。"},{"id":"P03","name":"锻体丹","cat":"丹药","R":2,"price":75,"st":[11,0,0,0,0,0],"aff":"铁骨6；龟息5","note":"炼体，presentType=0 HP。"},{"id":"P04","name":"洗髓丹","cat":"丹药","R":3,"price":225,"st":[12,0,0,0,6,0],"aff":"铁骨12；归元6","note":"洗髓换骨，presentType=8 回复。"},{"id":"P05","name":"破境丹","cat":"丹药","R":4,"price":675,"st":[14,0,0,0,14,0],"aff":"铁骨14；归元14","note":"助力破境，presentType=1 蓄力。"},{"id":"P06","name":"九转金丹","cat":"丹药","R":5,"price":2000,"st":[16,0,0,0,16,8],"aff":"铁骨16；归元16；天命8","note":"九转功成，presentType=4 法。"},{"id":"C01","name":"神行符","cat":"符箓","R":1,"price":25,"st":[0,0,6,0,0,0],"aff":"踏虚6","note":"tempValue 型，速+，一战有效。"},{"id":"C02","name":"金刚符","cat":"符箓","R":2,"price":75,"st":[0,0,0,11,0,0],"aff":"卸力6；固守5","note":"tempValue 型，御+。"},{"id":"C03","name":"雷击符","cat":"符箓","R":3,"price":225,"st":[0,0,0,0,12,6],"aff":"引雷12；洞察6","note":"tempValue 型，法+。"},{"id":"C04","name":"斩执符","cat":"符箓","R":4,"price":675,"st":[0,28,0,0,0,0],"aff":"斩执(特殊)；开山28","note":"特殊：强制解除一次异化。"},{"id":"Z01","name":"聚灵阵","cat":"阵法","R":1,"price":25,"st":[0,0,0,0,6,0],"aff":"归元6","note":"范围内法力回复+，effectAroundTenantValue_。"},{"id":"Z02","name":"护山阵","cat":"阵法","R":2,"price":75,"st":[0,0,0,11,0,0],"aff":"卸力11","note":"范围内御+，山门防御。"},{"id":"Z03","name":"杀阵","cat":"阵法","R":3,"price":225,"st":[0,18,0,0,0,0],"aff":"开山18","note":"范围内力+，敌入则伤。"},{"id":"Z04","name":"困仙阵","cat":"阵法","R":5,"price":2000,"st":[0,0,-32,32,0,0],"aff":"滞涩16(负)；卸力32","note":"敌速-，御+，负向词条拉满。"}],"recipes":[{"id":"D01","name":"回气丹","R":1,"elem":"水","m1":"晨露·水","m2":"青竹汁·木","m3":"灵泉水·水","rate":0.68,"cost":18,"out":"P01"},{"id":"D02","name":"醒神丹","R":1,"elem":"木","m1":"薄荷叶·木","m2":"松针·木","m3":"柏子·水","rate":0.72,"cost":18,"out":"P02"},{"id":"D03","name":"锻体丹","R":2,"elem":"土","m1":"铁骨草·火","m2":"黄精·土","m3":"地龙砂·土","rate":0.72,"cost":54,"out":"P03"},{"id":"D04","name":"洗髓丹","R":3,"elem":"金","m1":"玄铁粉·金","m2":"白芨·土","m3":"寒潭水·水","rate":0.65,"cost":104,"out":"P04"},{"id":"D05","name":"破境丹","R":4,"elem":"火","m1":"赤炎果·火","m2":"朱砂·火","m3":"地火心·火","rate":0.75,"cost":165,"out":"P05"},{"id":"D06","name":"九转金丹","R":5,"elem":"金","m1":"九转藤·木","m2":"金精·金","m3":"天雷液·水","rate":0.28,"cost":236,"out":"P06"},{"id":"D07","name":"定魂丹","R":3,"elem":"木","m1":"安魂木·木","m2":"茯神·土","m3":"忘川水·水","rate":0.32,"cost":104,"out":null},{"id":"D08","name":"狂血丹","R":4,"elem":"火","m1":"血参·火","m2":"朱砂·火","m3":"赤铜屑·金","rate":0.35,"cost":165,"out":null},{"id":"D09","name":"解执丹","R":4,"elem":"水","m1":"忘忧草·木","m2":"寒潭水·水","m3":"冰魄·水","rate":0.68,"cost":165,"out":null},{"id":"D10","name":"换骨丹","R":5,"elem":"土","m1":"龙骨粉·土","m2":"黄泉土·土","m3":"地髓·火","rate":0.72,"cost":236,"out":null},{"id":"D11","name":"洗尘丹","R":2,"elem":"木","m1":"艾叶·木","m2":"竹沥·水","m3":"露水·水","rate":0.69,"cost":54,"out":null},{"id":"D12","name":"聚灵散","R":1,"elem":"水","m1":"灵泉水·水","m2":"萤石粉·金","m3":"晨露·水","rate":0.72,"cost":18,"out":null}]};
+
+const W = [0.8, 1.0, 0.5, 0.5, 0.6, 0.2];
+const ATTR = ['体魄', '力', '速', '御', '法', '运'];
+const PATHS = {
+  '剑修': [0.24, 0.32, 0.24, 0.10, 0.05, 0.05],
+  '体修': [0.42, 0.24, 0.26, 0.04, 0.02, 0.02],
+  '器修': [0.25, 0.30, 0.05, 0.30, 0.05, 0.05],
+  '阵修': [0.20, 0.10, 0.03, 0.35, 0.30, 0.02],
+  '丹修': [0.20, 0.10, 0.05, 0.05, 0.45, 0.15],
+  '符修': [0.15, 0.05, 0.25, 0.05, 0.30, 0.20]
+};
+const FACTION = {
+  xian: { name: '仙庭', city: '云京', color: '#e8c87a', robe: '#d8c48a',
+          desc: '道心天成：起始道心 +6，修为上限更高，战力中庸。' },
+  mo:   { name: '魔渊', city: '血渊城', color: '#e06060', robe: '#b64a4a',
+          desc: '力焰滔天：门人战力 ×1.08，起始道心 -12，更易异化。' },
+  yao:  { name: '妖荒', city: '万妖谷', color: '#7fc87a', robe: '#6aa86a',
+          desc: '百兽归心：香火 ×1.6，招募便宜三成，战力略低。' }
+};
+const FAC = {
+  dan:  { name: '丹房',   desc: '疗伤 · 每月产药材',     base: 320, c: '#9bb37a' },
+  qi:   { name: '器坊',   desc: '锻器 · 每月出宝器',     base: 400, c: '#8fa7c0' },
+  shi:  { name: '坊市',   desc: '售货 · 弟子自动采买',   base: 360, c: '#c8a35a' },
+  wu:   { name: '演武场', desc: '演练 · 全体修为增速',   base: 460, c: '#c08a5a' },
+  jing: { name: '藏经阁', desc: '参道 · 香火与道心上限', base: 500, c: '#b08ac0' },
+  wall: { name: '城墙',   desc: '守御 · 城防上限',       base: 380, c: '#8a8278' }
+};
+const RANK_REQ = [
+  { dis: 4, q: 4,  xs: 18, bld: 1 },
+  { dis: 6, q: 12, xs: 36, bld: 2 },
+  { dis: 8, q: 22, xs: 55, bld: 3 },
+  { dis: 10, q: 34, xs: 80, bld: 4 },
+  { dis: 12, q: 48, xs: 120, bld: 5 }
+];
+const RANK_NAME = ['未入品', '五品', '四品', '三品', '二品', '一品'];
+/* ---------- 三界大地图：三城各有五档练级区 ---------- */
+const TIER = [
+  { tier: 1, lv: 1,  hp: 60,  atk: 5,  sil: 34,  exp: 220,  dn: '野妖' },
+  { tier: 2, lv: 10, hp: 150, atk: 10, sil: 78,  exp: 460,  dn: '精怪' },
+  { tier: 3, lv: 22, hp: 320, atk: 16, sil: 150, exp: 900,  dn: '凶兽' },
+  { tier: 4, lv: 32, hp: 480, atk: 21, sil: 210, exp: 1250, dn: '魔物' },
+  { tier: 5, lv: 44, hp: 700, atk: 27, sil: 300, exp: 1750, dn: '古妖' }
+];
+const CITY_HOME = {
+  xian: { x: 0.250, y: 0.215 },
+  mo:   { x: 0.750, y: 0.215 },
+  yao:  { x: 0.500, y: 0.840 }
+};
+const ZONE_LAYOUT = {
+  xian: [[0.145, 0.305], [0.320, 0.268], [0.135, 0.393], [0.335, 0.375], [0.428, 0.243]],
+  mo:   [[0.855, 0.305], [0.680, 0.268], [0.865, 0.393], [0.665, 0.375], [0.572, 0.243]],
+  yao:  [[0.500, 0.748], [0.355, 0.772], [0.645, 0.772], [0.395, 0.640], [0.605, 0.640]]
+};
+const ZONE_NAME = {
+  xian: ['初阳坡', '云海涧', '松涛谷', '断崖坪', '天阙关'],
+  mo:   ['赤砂岗', '枯骨滩', '血河湾', '噬魂窟', '修罗场'],
+  yao:  ['青丘林', '白狐丘', '万骨丘', '妖王庭', '九尾渡']
+};
+const ZONE_COL = { xian: '#5c6e4c', mo: '#6e3a3c', yao: '#4c5e3a' };
+const HUNT = [];
+['xian', 'mo', 'yao'].forEach(f => {
+  ZONE_LAYOUT[f].forEach((p, i) => {
+    const t = TIER[i];
+    HUNT.push({
+      id: f + '_t' + t.tier, owner: f, tier: t.tier, lv: t.lv, dn: t.dn,
+      fx: p[0], fy: p[1], hp: t.hp, atk: t.atk, sil: t.sil, exp: t.exp,
+      n: ZONE_NAME[f][i], c: ZONE_COL[f]
+    });
+  });
+});
+const huntsOf = f => HUNT.filter(h => h.owner === f);
+/* 练级区归属随主城归属：夺下某城，其五区即归我 */
+const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
+/* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
+const APP_VER = '1.2';
+const VER_URLS = [
+  'https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
+  'https://cdn.jsdelivr.net/gh/wenyu12345/sanjie-release@main/version.json'
+];
+const DL_PAGE = 'https://github.com/wenyu12345/sanjie-release/releases/latest';
+const POOLS = { fanren: '凡人', yaoshou: '妖兽', shenyuan: '深渊' };
+const POOL_NAME = { xian: 'fanren', mo: 'shenyuan', yao: 'yaoshou' };
+
+let S = null;
+let WW = 430, WH = 940;   // 世界像素尺寸，渲染层每次 resize 会更新
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rint = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const num = v => Math.round(v).toLocaleString('en-US');
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/* ---------- 数值 ---------- */
+function wbar(p) { return PATHS[p].reduce((s, d, i) => s + d * W[i], 0); }
+function dF(p) { return 5.6 * wbar(p); }
+function dOf() { return clamp(50 + S.merit + Math.floor(S.incense / 25) - 2 * S.kills, 5, 999); }
+function LN() { return Math.min(99, 40 + (dOf() - 50) / 4); }
+function capOf(p) { return 18 + dF(p) * (LN() - 1); }
+function eqBonus(d) {
+  const b = [0, 0, 0, 0, 0, 0];
+  for (const s in d.eq) {
+    const it = DATA.items.find(x => x.id === d.eq[s]);
+    if (it) for (let i = 0; i < 6; i++) b[i] += it.st[i];
+  }
+  return b;
+}
+function rawF(d) {
+  const b = eqBonus(d);
+  let f = 0;
+  for (let i = 0; i < 6; i++) f += (d.st[i] + b[i]) * W[i];
+  return f * (S.faction === 'mo' ? 1.08 : (S.faction === 'yao' ? 0.97 : 1));
+}
+function Fof(d) { const f = rawF(d); return d.mo ? f * 1.5 : f; }
+function isAlien(d) { return rawF(d) > capOf(d.path); }
+function need(lv) { return Math.round(12 * Math.pow(lv, 1.35)); }
+function addExp(d, amt) {
+  d.exp += amt;
+  let guard = 0;
+  while (d.lv < 99 && d.exp >= need(d.lv) && guard++ < 200) {
+    d.exp -= need(d.lv); d.lv++;
+    const pts = 2 + d.apt * 1.2;
+    for (let i = 0; i < 6; i++) d.st[i] += pts * PATHS[d.path][i];
+  }
+}
+
+/* ---------- 建城 ---------- */
+function mkCity(id, name, hp, army, aggr) {
+  return { id, name, hp, hpMax: hp, army, bldg: 1, res: 260, aggr, owner: 'ai', pop: 10 };
+}
+const CITY_LEVEL = ['山寨', '小镇', '城池', '重镇', '雄城', '王城'];
+function cityName(c) { return c.name + '（' + CITY_LEVEL[Math.min(5, c.bldg - 1)] + '）'; }
+
+const NAMES = ['陈守拙', '柳如烟', '周牧之', '何清让', '严不悔', '白千山', '罗听风', '沈砚',
+  '顾长风', '程雪衣', '裴无咎', '江照雪', '谢无衣', '宋青萝', '卫承影', '苏岭'];
+function mkDisciple(name, path, apt, race) {
+  const d = {
+    name, path, apt, lv: 1, exp: 0, st: [5, 5, 5, 5, 5, 5], eq: {}, mo: false,
+    race: race || '人', x: 0, y: 0, tx: 0, ty: 0, hp: 100, hpMax: 100,
+    st8: 'idle', t: 0, act: 0, cd: 0, mood: rint(0, 2), born: 0, fights: 0
+  };
+  return d;
+}
+function newGame(faction) {
+  S = {
+    faction, day: 1, month: 1, year: 1, silver: 1000, incense: 6, merit: 0, kills: 0,
+    rank: 0, mats: 3, questsDone: 0, tax: 1, trainPref: 1, huntPref: 2,
+    speed: 1, paused: false, over: false, t: 0, log: [], msgT: 0,
+    pools: { fanren: 60, yaoshou: 40, shenyuan: 45 },
+    fac: {}, slots: [], monsters: [], units: [], fx: [], proj: {},
+    inv: {}, lastIncome: 0, monthIncome: 0,
+    cities: {
+      xian: mkCity('xian', '云京', 220, 78, 0.5),
+      mo:   mkCity('mo', '血渊城', 220, 82, 0.9),
+      yao:  mkCity('yao', '万妖谷', 220, 74, 0.6)
+    },
+    disciples: [mkDisciple('林清玄', '剑修', 3), mkDisciple('苏白衣', '丹修', 4), mkDisciple('赵铁牛', '体修', 2)]
+  };
+  if (faction === 'xian') S.merit += 6;
+  if (faction === 'mo') S.merit -= 12;
+  S.cities[faction].owner = 'you';
+  S.cities.xian.pop = 12; S.cities.mo.pop = 11; S.cities.yao.pop = 10;
+  for (let i = 0; i < 6; i++) S.slots.push({ i, fac: null, lv: 0 });
+  const home = townC();
+  S.disciples.forEach((d, i) => { d.x = home.x; d.y = home.y; d.born = i; });
+  initRoamers();
+  logLine('你择「' + FACTION[faction].name + '」而立，据 ' + FACTION[faction].city + '。');
+  logLine('弟子自将行走三界：出城猎妖、入市采买、闭关修行，你只管筑城与用兵。');
+  save();
+}
+function logLine(t) { S.log.unshift(t); if (S.log.length > 30) S.log.length = 30; S.msgT = 1; }
+
+/* ---------- 坐标：逻辑归一 0..1，渲染时映射 ---------- */
+function townC() { return CITY_HOME[(S && S.faction) || 'xian']; }
+function slotPos(i) {
+  // 中轴对称布局：大殿居中，左右各列三座建筑（按世界像素定位）
+  const c = townC();
+  const side = (i % 2) ? 1 : -1;
+  const row = Math.floor(i / 2);
+  return { x: c.x + side * 46 / WW, y: c.y + (row - 1) * 25 / WH };
+}
+function huntPos(h) { return { x: h.fx, y: h.fy }; }
+function edgePos(id) { return CITY_HOME[id]; }
+const JX = px => px / WW;
+const JY = px => px / WH;
+
+/* ---------- 弟子状态机 ---------- */
+function bestItemFor(d) {
+  const cur = rawF(d);
+  let best = null, gain = 0;
+  DATA.items.forEach(it => {
+    if (['法宝', '道袍', '灵佩'].indexOf(it.cat) < 0) return;
+    const slot = it.cat === '道袍' ? 'armour' : (it.cat === '灵佩' ? 'accessory' : 'weapon');
+    if (d.eq[slot]) {
+      const old = DATA.items.find(x => x.id === d.eq[slot]);
+      if (old && it.st.reduce((s, v, i) => s + v * W[i], 0) <= old.st.reduce((s, v, i) => s + v * W[i], 0)) return;
+    }
+    const g = it.st.reduce((s, v, i) => s + v * W[i], 0) * (S.faction === 'mo' ? 1.08 : 1);
+    if (g > gain) { gain = g; best = it; }
+  });
+  return best;
+}
+function buyPrice(it) {
+  const lv = S.fac.shi || 0;
+  return Math.round(it.price * (1 - 0.07 * lv));
+}
+function decide(d) {
+  // 决策：受伤→疗伤；危险度高→修行压火；有闲钱且装备有升级→采买；否则练级/猎妖
+  const f = rawF(d), cap = capOf(d.path);
+  const risk = f / cap;
+  if (d.hp < d.hpMax * 0.45) { if (d.raidZone) d.raidZone = null; return 'rest'; }
+  if (risk > 0.93) return S.fac.wu ? 'train' : 'rest';
+  const it = bestItemFor(d);
+  if (it && S.silver >= buyPrice(it) * 1.2 && (S.fac.shi || 0) > 0) return 'shop';
+  if (risk < 0.55) return S.fac.wu ? 'train' : (S.fac.jing ? 'train' : 'hunt');
+  if (Math.random() < 0.5 && S.fac.wu) return 'train';
+  return 'hunt';
+}
+function setDest(d, st, tx, ty) { d.st8 = st; d.tx = tx; d.ty = ty; d.t = 0; d.act = 0; }
+
+function startHunt(d) {
+  // 越境指令优先；否则只去本城练级区，等级达标且该场人数最少（避免一窝蜂）
+  let pool = null;
+  if (d.raidZone) {
+    const z = huntOf(d.raidZone);
+    if (z && !zoneMine(z) && d.lv >= z.lv) pool = [z];
+    else d.raidZone = null;
+  }
+  if (!pool) pool = HUNT.filter(h => zoneMine(h) && d.lv >= h.lv);
+  if (!pool.length) {
+    // 本城无够格的区：只能守家修行（低阶弟子留在城内）
+    return false;
+  }
+  const load = h => S.disciples.filter(x => x.hunt === h.id && x !== d && x.st8.indexOf('hunt') === 0).length;
+  const h = pool.slice().sort((a, b) => load(a) - load(b))[0];
+  const p = huntPos(h);
+  setDest(d, 'hunt', p.x + rnd(-22, 22) / WW, p.y + rnd(-14, 14) / WH);
+  d.hunt = h.id;
+  return true;
+}
+function startShop(d) {
+  const si = S.slots.find(s => s.fac === 'shi');
+  if (!si) return false;
+  const p = slotPos(si.i);
+  setDest(d, 'shop', p.x, p.y + JY(18));
+  return true;
+}
+function startTrain(d) {
+  const si = S.slots.find(s => s.fac === 'wu' || s.fac === 'jing');
+  if (!si) return false;
+  const p = slotPos(si.i);
+  setDest(d, 'train', p.x + rnd(-10, 10) / WW, p.y + JY(16));
+  return true;
+}
+function startRest(d) {
+  const si = S.slots.find(s => s.fac === 'dan') || S.slots[0];
+  const p = slotPos(si.i);
+  setDest(d, 'rest', p.x, p.y + JY(16));
+  return true;
+}
+function goHome(d) { const c = townC(); setDest(d, 'idle', c.x + rnd(-48, 48) / WW, c.y + rnd(24, 42) / WH); }
+/* 玩家下令越境抢怪 */
+function orderRaid(zoneId, n) {
+  const z = huntOf(zoneId);
+  if (!z) return '无此练级区';
+  if (zoneMine(z)) return '此区已属我';
+  const able = S.disciples.filter(d => d.lv >= z.lv && d.injured <= 0).sort((a, b) => Fof(b) - Fof(a));
+  if (!able.length) return '门下无人够 ' + z.lv + ' 级';
+  const sel = able.slice(0, n || 2);
+  sel.forEach(d => {
+    d.raidZone = zoneId;
+    d.hunt = zoneId;
+    const p = huntPos(z);
+    setDest(d, 'hunt', p.x + rnd(-22, 22) / WW, p.y + rnd(-14, 14) / WH);
+  });
+  logLine('⚑ ' + sel.map(d => d.name).join('、') + ' 越境入 ' + FACTION[z.owner].name + ' 的' + z.n + '，抢怪夺修');
+  return true;
+}
+
+/* ---------- 怪物 ---------- */
+function spawnMonsters() {
+  HUNT.forEach(h => {
+    let n = 0;
+    for (const m of S.monsters) if (m.hunt === h.id && m.hp > 0) n++;
+    const hunters = S.disciples.filter(x => x.hunt === h.id && x.st8.indexOf('hunt') === 0).length;
+    const scale = 1 + Math.max(0, hunters - 1) * 0.45;
+    while (n < (h.tier >= 3 ? 2 : 3)) {
+      const p = huntPos(h);
+      S.monsters.push({
+        hunt: h.id, tier: h.tier, owner: h.owner,
+        x: p.x + rnd(-38, 38) / WW, y: p.y + rnd(-24, 24) / WH,
+        hp: Math.round(h.hp * scale), hpMax: Math.round(h.hp * scale), atk: h.atk, sil: h.sil, exp: h.exp,
+        cd: 0, hurt: 0, t: rnd(0, 6), kind: rint(0, 2)
+      });
+      n++;
+    }
+  });
+}
+function huntOf(id) { return HUNT.find(h => h.id === id); }
+
+/* ---------- 主循环逻辑 ---------- */
+function tickLogic(dt) {
+  if (!S || S.paused || S.over) return;
+  const spd = S.speed;
+  const dts = dt * spd;
+  S.t += dts;
+
+  // 时间推进：1 天 = 2.6 秒
+  S.day += dts / 2.6;
+  if (S.day >= 30) { S.day -= 30; monthRoll(); }
+  if (S.day >= 29) S.dusk = true; else S.dusk = false;
+
+  disciplesTick(dts);
+  monstersTick(dts);
+  roamersTick(dts);
+  unitsTick(dts);
+  fxTick(dts);
+  autoLedger(dts);
+  if (S.msgT > 0) S.msgT -= dt;
+}
+
+function disciplesTick(dt) {
+  S.disciples.forEach(d => {
+    if (d.cd > 0) d.cd -= dt;
+    if (d.injured > 0) { d.injured -= dt / 2.6; d.st8 = 'rest'; }
+
+    const c = townC();
+    if (d.st8 === 'idle') {
+      if (d.hp < d.hpMax) d.hp = Math.min(d.hpMax, d.hp + dt * 1.8);
+      if (d.act > 0) { d.act -= dt; return; }
+      goHome(d);
+      const choice = decide(d);
+      let ok = false;
+      if (choice === 'shop') ok = startShop(d);
+      else if (choice === 'train') ok = startTrain(d);
+      else if (choice === 'rest') ok = startRest(d);
+      else if (choice === 'hunt') ok = startHunt(d);
+      if (!ok) goHome(d);
+      d.act = 0;
+      return;
+    }
+
+    // 移动（按世界像素等速，避免纵横速度不一致）
+    const dxp = (d.tx - d.x) * WW, dyp = (d.ty - d.y) * WH;
+    const dd = Math.hypot(dxp, dyp);
+    const sp = (d.st8 === 'hunt' || d.st8 === 'shop' || d.st8 === 'train') ? 62 : 46;
+    if (dd > 2) {
+      const step = Math.min(sp * dt, dd);
+      d.x += dxp / dd * step / WW;
+      d.y += dyp / dd * step / WH;
+      d.walk = (d.walk || 0) + dt * 8;
+      d.face = dxp >= 0 ? 1 : -1;
+      return;
+    }
+
+    // 到达：执行行为
+    if (d.st8.slice(-3) !== '_at') d.st8 = d.st8 + '_at';
+    if (d.st8 === 'train_at') {
+      const lv = (S.fac.wu || 0) * 1 + (S.fac.jing || 0) * 0.6;
+      const rate = (1.3 + lv * 1.1 + d.apt * 0.3) * 1.7;
+      addExp(d, rate * dt * 2.2);
+      d.spark = (d.spark || 0) + dt;
+      if (d.spark > 2.2) { d.spark = 0; addFx('修为+', d.x, d.y - 0.02, '#9ad0a0'); }
+      if (d.hp < d.hpMax) d.hp = Math.min(d.hpMax, d.hp + dt * 1.2);
+      if (Math.random() < dt * 0.06) goHome(d);
+    } else if (d.st8 === 'rest_at') {
+      d.hp = Math.min(d.hpMax, d.hp + dt * 6);
+      d.injured = 0;
+      if (d.hp >= d.hpMax * 0.9) goHome(d);
+    } else if (d.st8 === 'shop_at') {
+      const it = bestItemFor(d);
+      if (it && S.silver >= buyPrice(it)) {
+        S.silver -= buyPrice(it);
+        S.monthIncome -= 0;
+        const slot = it.cat === '道袍' ? 'armour' : (it.cat === '灵佩' ? 'accessory' : 'weapon');
+        if (d.eq[slot]) S.inv[d.eq[slot]] = (S.inv[d.eq[slot]] || 0) + 1;
+        d.eq[slot] = it.id;
+        addFx('购 ' + it.name, d.x, d.y - 0.03, '#e8c87a');
+        logLine('✦ ' + d.name + ' 在坊市购得 ' + it.name + '（' + buyPrice(it) + ' 两），当场佩身');
+        d.cd = 1.5;
+      }
+      goHome(d);
+    } else if (d.st8 === 'hunt_at') {
+      const ms = S.monsters.filter(m => m.hp > 0 && m.hunt === d.hunt);
+      if (!ms.length) { goHome(d); return; }
+      const m = ms.sort((a, b) => Math.hypot((a.x - d.x) * WW, (a.y - d.y) * WH) - Math.hypot((b.x - d.x) * WW, (b.y - d.y) * WH))[0];
+      const dm = Math.hypot((m.x - d.x) * WW, (m.y - d.y) * WH);
+      if (dm > 9) { setDest(d, 'hunt', m.x, m.y); return; }
+      if (d.cd <= 0) {
+        const hit = Fof(d) * rnd(0.4, 0.55);
+        m.hp -= hit; m.hurt = 0.25;
+        addFx('-' + Math.round(hit), m.x, m.y - 0.015, '#f0d07a');
+        d.cd = 0.7 / (1 + d.apt * 0.05);
+        if (m.hp <= 0) {
+          m.hp = 0; m.respawn = rnd(6, 11);
+          const z = huntOf(d.hunt);
+          const foreign = z && !zoneMine(z);
+          let sil = Math.round(m.sil * rnd(0.85, 1.05));
+          if (foreign) {
+            sil = Math.round(sil * 1.5);
+            const ec = S.cities[z.owner];
+            if (ec) ec.res = Math.max(0, ec.res - Math.round(sil * 0.3));
+            S.raidKills = (S.raidKills || 0) + 1;
+            S.merit += 1;
+          }
+          S.silver += sil; S.monthIncome += sil; S.kills += 1; S.questsDone++;
+          addExp(d, m.exp * 0.3);
+          d.fights++;
+          addFx('+' + sil, m.x, m.y - 0.03, foreign ? '#e07050' : '#e8c87a');
+          if (Math.random() < 0.15) { S.mats += 1; addFx('药材+1', m.x + 0.02, m.y, '#9ab0c0'); }
+          if (foreign) {
+            if (Math.random() < 0.4) logLine('⚑ ' + d.name + ' 越境抢怪：斩 ' + z.n + ' 的' + z.dn + '，得银 ' + sil + '（' + FACTION[z.owner].name + ' 气运受损）');
+          } else if (Math.random() < 0.3) logLine('⚔ ' + d.name + ' 于' + z.n + ' 斩 ' + z.dn + '，得银 ' + sil);
+          if (Math.random() < 0.25) goHome(d);
+        }
+      }
+      if (m.hp > 0 && m.cd <= 0) {
+        m.cd = 1.4;
+        const dmg = m.atk * rnd(0.7, 1.1);
+        d.hp -= dmg; addFx('-' + Math.round(dmg), d.x, d.y - 0.015, '#e07a6a');
+        if (d.hp <= 0) {
+          d.hp = 1; d.injured = 6;
+          logLine('☠ ' + d.name + ' 力竭，被抬回丹房疗伤');
+          goHome(d);
+        }
+      }
+    } else if (d.st8 === 'idle_at' || d.st8 === 'walk') {
+      goHome(d);
+    } else {
+      goHome(d);
+    }
+  });
+}
+
+function monstersTick(dt) {
+  S.monsters.forEach(m => {
+    m.t += dt;
+    if (m.hp <= 0) {
+      if (m.respawn > 0) { m.respawn -= dt; if (m.respawn <= 0) { m.hp = m.hpMax; m.x += rnd(-0.03, 0.03); m.y += rnd(-0.02, 0.02); } }
+      return;
+    }
+    if (m.cd > 0) m.cd -= dt;
+    if (m.hurt > 0) m.hurt -= dt;
+    const p = huntPos(huntOf(m.hunt));
+    m.x = clamp(m.x + Math.sin(m.t * 0.7 + m.kind) * (1.6 / WW), p.x - 40 / WW, p.x + 40 / WW);
+    m.y = clamp(m.y + Math.cos(m.t * 0.5 + m.kind * 2) * (1.1 / WH), p.y - 26 / WH, p.y + 26 / WH);
+  });
+  if (!S._spawned) { spawnMonsters(); S._spawned = true; }
+  // 场上数量不足时补
+  if (Math.random() < dt * 0.5) spawnMonsters();
+}
+
+/* ---------- 敌修：另两城的游修，越境抢怪时与之遭遇 PK ---------- */
+const ROAMER_N = ['玄阴子', '赤眉客', '骨七', '血鸦', '石顽', '青瘴', '狐三娘', '白额郎', '黑山君', '瘴童子'];
+function mkRoamer(city) {
+  const c = S.cities[city];
+  const z = pick(HUNT.filter(h => h.owner === city));
+  const lv = clamp(rint(Math.max(2, z.lv - 4), z.lv + 4 + (c ? c.bldg : 0)), 2, 92);
+  const F = Math.round((18 + 13 * (lv - 1)) * rnd(0.85, 1.12));
+  const p = huntPos(z);
+  return {
+    city, name: pick(ROAMER_N), lv, F, hunt: z.id,
+    x: p.x + rnd(-30, 30) / WW, y: p.y + rnd(-20, 20) / WH,
+    tx: p.x, ty: p.y, hp: 100, hpMax: 100, cd: 0, face: 1, walk: 0, dead: false
+  };
+}
+function initRoamers() {
+  S.roamers = [];
+  ['xian', 'mo', 'yao'].forEach(f => {
+    if (f === S.faction) return;
+    for (let i = 0; i < 5; i++) S.roamers.push(mkRoamer(f));
+  });
+}
+function roamerGo(r, h) {
+  const p = huntPos(h);
+  r.hunt = h.id;
+  r.tx = p.x + rnd(-26, 26) / WW;
+  r.ty = p.y + rnd(-18, 18) / WH;
+}
+function roamersTick(dt) {
+  if (!S.roamers) S.roamers = [];
+  S.roamers.forEach(r => {
+    if (r.dead) return;
+    if (S.cities[r.city] && S.cities[r.city].owner === 'you') { r.dead = true; return; }
+    if (r.cd > 0) r.cd -= dt;
+    // 巡逻：先在自家地盘，偶尔越境去别人家的高段区（越凶的城越爱越境）
+    const dxp = (r.tx - r.x) * WW, dyp = (r.ty - r.y) * WH, dd = Math.hypot(dxp, dyp);
+    if (dd > 4) {
+      const step = Math.min(46 * dt, dd);
+      r.x += dxp / dd * step / WW;
+      r.y += dyp / dd * step / WH;
+      r.face = dxp >= 0 ? 1 : -1;
+      r.walk = (r.walk || 0) + dt * 8;
+    } else if (Math.random() < dt * 0.4) {
+      const own = r.hunt.split('_')[0];
+      const aggr = S.cities[r.city].aggr;
+      if (Math.random() < 0.22 + aggr * 0.22) {
+        const far = HUNT.filter(h => h.owner !== own && h.tier >= 3);
+        if (far.length) {
+          const h = pick(far);
+          roamerGo(r, h);
+          if (Math.random() < 0.5) logLine('👁 ' + FACTION[r.city].name + '的' + r.name + ' 越境潜入 ' + h.n);
+        }
+      } else {
+        const own2 = HUNT.filter(h => h.owner === own);
+        roamerGo(r, pick(own2));
+      }
+    }
+    // 与我门下弟子遭遇
+    S.disciples.forEach(d => {
+      if (d.injured > 0 || r.dead) return;
+      const dd2 = Math.hypot((d.x - r.x) * WW, (d.y - r.y) * WH);
+      if (dd2 > 9) return;
+      if (!d.raidZone && d.lv < r.lv - 12) return;   // 差得太远，敌修懒得动手
+      if (r.cd > 0) return;
+      r.cd = 1.0;
+      duel(d, r);
+    });
+  });
+  S.roamers = S.roamers.filter(r => !r.dead);
+}
+function duel(d, r) {
+  const pf = Fof(d), ef = r.F;
+  const k = ef / Math.max(1, pf);
+  const pdmg = clamp(0.17 * k, 0.03, 0.55);
+  const edmg = clamp(0.17 / k, 0.03, 0.55);
+  d.hp -= d.hpMax * pdmg;
+  r.hp -= r.hpMax * edmg;
+  d.cd = 0.9;
+  addFx('-' + Math.round(d.hpMax * pdmg), d.x, d.y - 1.6, '#e07060');
+  addFx('-' + Math.round(r.hpMax * edmg), r.x, r.y - 1.6, '#f0d07a');
+  if (r.hp <= 0) { roamerDown(r, d); return; }
+  if (d.hp <= 0) {
+    d.hp = 1; d.injured = 6; d.raidZone = null;
+    S.pkLoss = (S.pkLoss || 0) + 1;
+    logLine('☠ ' + d.name + ' 于' + huntOf(r.hunt).n + ' 遭遇 ' + FACTION[r.city].name + '修士 ' + r.name +
+      '（' + r.lv + '级），力不能敌，负伤遁回');
+    goHome(d);
+  }
+}
+function roamerDown(r, d) {
+  r.dead = true;
+  const z = huntOf(r.hunt);
+  const sil = Math.round(70 + r.lv * 9);
+  S.silver += sil; S.monthIncome += sil;
+  S.pkWin = (S.pkWin || 0) + 1;
+  S.kills += 1; S.merit += 1;
+  const ec = S.cities[r.city];
+  if (ec) { ec.army = Math.max(0, ec.army - Math.round(r.F * 0.12)); ec.res = Math.max(0, ec.res - 60); }
+  addExp(d, 60 + r.lv * 22);
+  d.fights++;
+  addFx('+' + sil, r.x, r.y - 2.2, '#e8c87a');
+  logLine('⚔ ' + d.name + ' 于' + z.n + ' 阵斩' + FACTION[r.city].name + '修士 ' + r.name +
+    '（' + r.lv + '级），夺银 ' + sil + '，' + FACTION[r.city].name + ' 兵势 -' + Math.round(r.F * 0.12));
+  if (Math.random() < 0.5) goHome(d);
+}
+
+/* ---------- 军队 ---------- */
+function armyPos(id) {
+  const c = S.cities[id];
+  if (c && c.owner === 'you' && id === S.faction) return townC();
+  return CITY_HOME[id];
+}
+function sendArmy(from, to, side, power) {
+  const a = armyPos(from), b = armyPos(to);
+  S.units.push({
+    from, to, side, x: a.x, y: a.y, x0: a.x, y0: a.y, tx: b.x, ty: b.y, prog: 0,
+    power: power, dur: 9, done: false, kind: 'army'
+  });
+}
+function unitsTick(dt) {
+  S.units.forEach(u => {
+    u.prog += dt / u.dur;
+    const k = Math.min(1, u.prog);
+    u.x = u.x0 + (u.tx - u.x0) * k;
+    u.y = u.y0 + (u.ty - u.y0) * k;
+    if (u.prog >= 1 && !u.done) { u.done = true; resolveArmy(u); }
+  });
+  S.units = S.units.filter(u => !u.done);
+}
+function resolveArmy(u) {
+  const tid = u.to, aid = u.from;
+  const t = S.cities[tid];
+  if (u.side === 'you') {
+    const atk = u.power * rnd(0.9, 1.2);
+    const def = (t.hp * 0.7 + t.army * 0.8) * rnd(0.9, 1.15);
+    if (atk > def) {
+      const dmg = Math.round((atk - def) / 5) + 8;
+      t.hp -= dmg; t.army = Math.max(0, t.army - Math.round(def * 0.3));
+      S.silver += 300; addFx('掠资300', armyPos(tid).x, armyPos(tid).y, '#e8c87a');
+      logLine('⚔ 我师抵 ' + FACTION[tid].city + '：城防 -' + dmg + '，掠资 300');
+      if (t.hp <= 0) {
+        t.owner = 'you'; t.hp = 90; t.hpMax = Math.max(90, t.hpMax);
+        logLine('🏴 ' + FACTION[tid].name + ' 城破归我！');
+        checkWin();
+      }
+    } else {
+      logLine('✘ 我师伐 ' + FACTION[tid].name + ' 受阻，折返');
+      S.silver = Math.max(0, S.silver - 120);
+    }
+    return;
+  }
+  // AI 军队
+  if (t.owner === 'you') {
+    const dmg = Math.round(u.power / 3);
+    t.hp -= dmg;
+    addFx('-' + dmg, townC().x, townC().y - 0.06, '#e07a6a');
+    logLine('🛡 ' + FACTION[aid].name + ' 军抵我城，城防 -' + dmg);
+    if (t.hp <= 0) cityBreached(aid);
+  } else {
+    const dmg = Math.round(u.power / 4);
+    t.hp -= dmg;
+    logLine('⚔ ' + FACTION[aid].name + ' 攻 ' + FACTION[tid].name + '：城防 -' + dmg);
+    if (t.hp <= 0) { t.hp = Math.round(t.hpMax * 0.4); t.army = Math.round(t.army * 0.6); logLine('💥 ' + FACTION[tid].name + ' 城破，退守残城'); }
+  }
+}
+function cityBreached(aid) {
+  const c = S.cities[S.faction];
+  c.hp = Math.round(c.hpMax * 0.35);
+  const lost = Math.round(S.silver * 0.4);
+  S.silver -= lost; S.incense = Math.floor(S.incense * 0.4);
+  logLine('💥 城破！退守残垣，损失银 ' + lost + '，香火大损。' + FACTION[aid].name + ' 掠夺而去。');
+}
+
+/* ---------- 特效 ---------- */
+function addFx(t, x, y, c) { S.fx.push({ t, x, y, c, life: 1.2 }); if (S.fx.length > 40) S.fx.shift(); }
+function fxTick(dt) {
+  S.fx.forEach(f => { f.life -= dt; f.y -= dt * 0.012; });
+  S.fx = S.fx.filter(f => f.life > 0);
+}
+
+/* ---------- 自动账目（每帧小额结算） ---------- */
+function autoLedger(dt) {
+  // 香火随藏经阁产出、坊市带来人流银两
+  const jing = S.fac.jing || 0;
+  if (jing) S.incense += dt * jing * 0.02;
+  const shi = S.fac.shi || 0;
+  if (shi) { S.silver += dt * shi * 3.2; S.monthIncome += dt * shi * 3.2; }
+  const dan = S.fac.dan || 0;
+  if (dan && Math.random() < dt * 0.02 * dan) S.mats += 1;
+  const qi = S.fac.qi || 0;
+  if (qi && Math.random() < dt * 0.015 * qi) {
+    const it = pick(DATA.items.filter(x => x.R <= 2));
+    S.inv[it.id] = (S.inv[it.id] || 0) + 1;
+    addFx('器成 ' + it.name, townC().x, townC().y - 0.05, '#8fa7c0');
+  }
+  // 城防自然修复
+  const c = S.cities[S.faction];
+  c.hp = Math.min(c.hpMax, c.hp + dt * 0.6);
+  if (S.incense > 0) S.incense = Math.max(0, S.incense - dt * 0.004);
+}
+
+/* ---------- 月度 ---------- */
+function monthRoll() {
+  const keys = ['xian', 'mo', 'yao'];
+  S.month++;
+  if (S.month > 12) { S.month = 1; S.year++; S.merit += 1; logLine('【岁考】道心 +1'); }
+
+  const c = S.cities[S.faction];
+  c.pop = S.disciples.length;
+  c.army = Math.round(S.disciples.reduce((s, d) => s + Fof(d), 0) * 0.35);
+  c.hpMax = 220 + S.rank * 25 + (S.fac.wall || 0) * 40;
+
+  // AI 城自主：营造、募兵、宣战
+  keys.forEach(k => {
+    const cc = S.cities[k];
+    if (cc.owner === 'you') return;
+    if (cc.res >= 240 && cc.bldg < 5) { cc.res -= 240; cc.bldg++; cc.hpMax += 24; cc.hp += 24; cc.pop += 1; }
+    else { cc.res += 55; cc.army = Math.min(340 + cc.bldg * 70, cc.army + 8 + cc.bldg * 3); }
+    cc.hp = Math.min(cc.hpMax, cc.hp + 12);
+    // 三方实时：宣战即发兵（地图上可见行军）
+    if (cc.army > 60 && Math.random() < 0.10 + cc.aggr * 0.12) {
+      const others = keys.filter(t => t !== k);
+      const tgt = others.sort((a, b) =>
+        (S.cities[a].hp + S.cities[a].army * 0.5) - (S.cities[b].hp + S.cities[b].army * 0.5))[0];
+      const pw = Math.round(cc.army * rnd(0.5, 0.85));
+      cc.army = Math.max(0, cc.army - Math.round(pw * 0.6));
+      sendArmy(k, tgt, 'ai', pw);
+      logLine('⚔ ' + FACTION[k].name + ' 起兵伐 ' + FACTION[tgt].name + '（' + pw + ' 众已上路）');
+      if (tgt === S.faction) logLine('　我城被盯上了，需增修城墙或速速反击。');
+    }
+  });
+
+  // 敌修补充：每城维持 5 名游修，随城等级提升
+  S.roamers = S.roamers || [];
+  keys.forEach(f => {
+    if (S.cities[f].owner === 'you') return;
+    const live = S.roamers.filter(r => !r.dead && r.city === f).length;
+    for (let i = live; i < 5; i++) S.roamers.push(mkRoamer(f));
+  });
+
+  alienCheck(); betrayCheck(); demonAscend();
+  dynamicBalance(); protectWeak();
+  checkRank();
+  S.lastIncome = S.monthIncome; S.monthIncome = 0;
+  logLine('—— 第 ' + S.year + ' 年 ' + S.month + ' 月 ——');
+  save();
+}
+
+/* ---------- 异化 / 平衡 ---------- */
+function alienCheck() {
+  S.disciples.forEach(d => {
+    if (!isAlien(d) || d.mo) return;
+    d.mo = true;
+    logLine('☠ ' + d.name + ' 力焰越界，被力污染而魔化：战力 ×1.5，不再营造。');
+    addFx('魔化', d.x, d.y, '#e06060');
+  });
+}
+function betrayCheck() {
+  if (S.kills < 10) return;
+  const tr = S.disciples.filter(d => d.mo && rawF(d) > capOf(d.path) * 1.35);
+  tr.forEach(d => {
+    const gain = Math.round(rawF(d) * 0.4);
+    S.disciples = S.disciples.filter(x => x !== d);
+    S.cities.mo.army += gain;
+    logLine('⚠ ' + d.name + ' 叛离山门，归入血渊城（魔渊兵力 +' + gain + '）');
+  });
+}
+function demonAscend() {
+  S.disciples.forEach(d => {
+    if (!d.mo) return;
+    if (d.lv >= LN() - 3 && S.merit >= 8 && Math.random() < 0.3) {
+      d.mo = false;
+      d.st = d.st.map(v => v * 1.15);
+      S.merit += 6;
+      logLine('✦ ' + d.name + ' 魔焰至极返照本心，褪魔还仙：六维 +15%。');
+    }
+  });
+}
+function dynamicBalance() {
+  const keys = ['xian', 'mo', 'yao'];
+  S.cities[S.faction].pop = S.disciples.length;
+  const avg = (S.cities.xian.pop + S.cities.mo.pop + S.cities.yao.pop) / 3;
+  if (avg < 1) return;
+  keys.forEach(k => {
+    const c = S.cities[k];
+    const ratio = c.pop / avg;
+    const mine = c.owner === 'you';
+    const low = keys.filter(x => x !== k).sort((a, b) => S.cities[a].pop - S.cities[b].pop)[0];
+    if (ratio > 1.3) {
+      const out = Math.max(1, Math.round((c.pop - avg * 1.3) * 0.5));
+      if (mine) {
+        const gone = S.disciples.filter(d => !d.mo).sort((a, b) => rawF(b) - rawF(a)).slice(0, out);
+        if (gone.length) {
+          S.disciples = S.disciples.filter(d => gone.indexOf(d) < 0);
+          addFx('异化流散', townC().x, townC().y, '#e06060');
+          logLine('⚡ 山门人多气盛：' + gone.map(d => d.name).join('、') + ' 异化流散，转投' + FACTION[low].name);
+        }
+      } else {
+        c.pop -= out; c.army = Math.max(0, c.army - out * 6);
+        logLine('⚡ ' + FACTION[k].name + ' 人多气盛，' + out + ' 名修士流散至' + FACTION[low].name);
+      }
+      S.cities[low].pop += out;
+    }
+    if (ratio > 1.7 && Math.random() < 0.35) {
+      if (mine) {
+        const tt = S.disciples.slice().sort((a, b) => rawF(b) - rawF(a))[0];
+        if (tt) {
+          S.disciples = S.disciples.filter(d => d !== tt);
+          S.merit += 2;
+          addFx('⚡ 天劫', tt.x, tt.y - 0.03, '#f0e0a0');
+          logLine('☠ 天劫降临：' + tt.name + ' 强行渡劫，形神俱灭。');
+        }
+      } else {
+        c.pop = Math.max(0, c.pop - 1); c.army = Math.max(0, c.army - 10);
+        logLine('☠ 天劫降临 ' + FACTION[k].name + '：一名修士渡劫失败');
+      }
+    }
+    if (ratio < 0.95) {
+      const pk = POOL_NAME[k];
+      if (S.pools[pk] > 0) {
+        const add = Math.min(S.pools[pk], 2, Math.max(1, Math.round((avg - c.pop) * 0.6)));
+        S.pools[pk] -= add;
+        if (mine) {
+          let n = 0;
+          for (let i = 0; i < add && S.disciples.length < 14; i++) {
+            const d = mkDisciple(pick(NAMES) + (i + 1), pick(Object.keys(PATHS)), rint(1, 3));
+            const c0 = townC();
+            d.x = c0.x + rnd(-28, 28) / WW; d.y = c0.y + JY(18);
+            S.disciples.push(d); n++;
+          }
+          if (n) logLine('＋ ' + n + ' 名' + POOLS[pk] + '来投，补入山门');
+          else { S.silver += 60 * add; S.incense += add; logLine('＋ ' + add + ' 名' + POOLS[pk] + '来投，山门已满，转为供奉'); }
+        } else {
+          c.pop += add; c.army += add * 5;
+          logLine('＋ ' + FACTION[k].name + ' 自' + POOLS[pk] + '募得 ' + add + ' 人');
+        }
+      }
+    }
+  });
+  S.pools.fanren = Math.min(160, S.pools.fanren + 5 + S.rank);
+  S.pools.yaoshou = Math.min(130, S.pools.yaoshou + 4);
+  S.pools.shenyuan = Math.min(130, S.pools.shenyuan + 4 + (S.kills > 10 ? 3 : 0));
+}
+function protectWeak() {
+  ['xian', 'mo', 'yao'].forEach(k => {
+    const c = S.cities[k];
+    if (c.hp < c.hpMax * 0.35) {
+      const heal = Math.round((c.hpMax - c.hp) * 0.3);
+      c.hp += heal;
+      logLine('⚖ 三界均势：' + FACTION[k].name + ' 势危，天下气运回护 +' + heal);
+    }
+  });
+}
+function checkWin() {
+  if (['xian', 'mo', 'yao'].filter(k => S.cities[k].owner === 'you').length >= 3 && !S.over) {
+    S.over = true; logLine('★ 三城归一，你为三界共主。');
+  }
+}
+function checkRank() {
+  if (S.rank >= 5) return;
+  const r = RANK_REQ[S.rank];
+  const bld = Object.keys(S.fac).length;
+  if (S.disciples.length >= r.dis && S.questsDone >= r.q && Math.floor(S.incense) >= r.xs && bld >= r.bld) {
+    S.rank++;
+    logLine('🏮 山门晋升：' + RANK_NAME[S.rank]);
+  }
+}
+
+/* ---------- 玩家指令 ---------- */
+function buildAt(slotIdx, type) {
+  const sl = S.slots[slotIdx];
+  if (!sl) return false;
+  if (sl.fac && sl.fac !== type) return false;
+  const lv = sl.lv + 1;
+  if (lv > 5) return false;
+  const cost = Math.round(FAC[type].base * lv * 0.85);
+  if (S.silver < cost) return '银两不足（需 ' + cost + '）';
+  S.silver -= cost;
+  sl.fac = type; sl.lv = lv;
+  if (type === 'wall') { S.cities[S.faction].hpMax += 40; S.cities[S.faction].hp += 40; }
+  logLine('🏗 ' + FAC[type].name + ' 升至 Lv' + lv);
+  return true;
+}
+function recruit() {
+  if (S.disciples.length >= 14) return '山门已满（14 人）';
+  const cost = S.faction === 'yao' ? 280 : 400;
+  if (S.silver < cost) return '银两不足（需 ' + cost + '）';
+  S.silver -= cost;
+  const d = mkDisciple(pick(NAMES), pick(Object.keys(PATHS)), rint(1, 3));
+  const c0 = townC();
+  d.x = c0.x + rnd(-28, 28) / WW; d.y = c0.y + JY(16);
+  S.disciples.push(d);
+  addFx('入门 ' + d.name, d.x, d.y, '#e8c87a');
+  logLine('＋ 募得 ' + d.name + '（' + d.path + '，资质 ' + d.apt + '）');
+  return true;
+}
+function dispatch(target) {
+  const t = S.cities[target];
+  if (!t || t.owner === 'you') return '该城已属我';
+  if (S.silver < 260) return '军资不足（需 260）';
+  S.silver -= 260;
+  const power = Math.round(S.cities[S.faction].army * 0.75 + S.disciples.reduce((s, d) => s + Fof(d), 0) * 0.5);
+  sendArmy(S.faction, target, 'you', power);
+  logLine('⚔ 我集结 ' + power + ' 众出征 ' + FACTION[target].city + '，本城守备变薄');
+  // 第三城实时抄后路
+  const third = ['xian', 'mo', 'yao'].filter(k => k !== target && k !== S.faction)[0];
+  const tc = S.cities[third];
+  if (tc.owner !== 'you' && tc.army > 60 && Math.random() < 0.78) {
+    const pw = Math.round(tc.army * 0.7);
+    tc.army -= Math.round(pw * 0.5);
+    sendArmy(third, S.faction, 'ai', pw);
+    logLine('⚖ ' + FACTION[third].name + ' 侦得我集结远征，即刻出兵 ' + pw + ' 众抄我本营');
+  }
+  return true;
+}
+function save() { try { localStorage.setItem('sanJie_v3', JSON.stringify(S)); } catch (e) {} }
+function load() { try { const r = localStorage.getItem('sanJie_v3'); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+
+
+
+
+
+
+
+
+
+
+/* ================= 像素大地图渲染 ================= */
+let cv, cx, CW = 360, CH = 720;
+let VW = 260, VH = 578, PSX = 1.5, PSY = 1.5, PS = 1.5;                 // 视口宽 / 高（游戏像素） / 每个游戏像素占的物理像素
+const cam = { x: 100, y: 300, tx: 100, ty: 300, drag: false, idle: 0 };
+let TOP = 0, BOT = 0;
+const COL = {
+  grass: '#2b3a24', grassD: '#22301d', dirt: '#4a3f30', dirtL: '#5c4e3a',
+  ink: '#e8dcc8', dim: '#9c8c74', gold: '#e8c87a', blood: '#8a3230',
+  roof: '#6b4a2e', roof2: '#8a5e34', stone: '#6a6355', stoneD: '#4a4640'
+};
+
+function initView() {
+  cv = document.getElementById('cv');
+  cx = cv.getContext('2d');
+  cx.imageSmoothingEnabled = false;
+  TOP = 62; BOT = 70;
+  resize();
+  window.addEventListener('resize', resize);
+  cv.addEventListener('touchstart', onDown, { passive: false });
+  cv.addEventListener('touchmove', onMove, { passive: false });
+  cv.addEventListener('touchend', onUp);
+  cv.addEventListener('mousedown', onDown);
+  cv.addEventListener('mousemove', onMove);
+  cv.addEventListener('mouseup', onUp);
+  document.getElementById('speed').onclick = () => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; save(); hud(); };
+  document.getElementById('pause').onclick = () => { S.paused = !S.paused; hud(); };
+  document.getElementById('roster').onclick = openRoster;
+  document.getElementById('war').onclick = openWar;
+  document.getElementById('menu').onclick = openMenu;
+  document.getElementById('log').onclick = openLog;
+  requestAnimationFrame(loop);
+}
+
+function resize() {
+  CW = cv.clientWidth; CH = cv.clientHeight;
+  const aspect = CH / CW;
+  VW = 260;
+  VH = Math.round(VW * aspect);
+  const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
+  PSX = cv.width / VW; PSY = cv.height / VH;
+  WW = 780; WH = Math.round(VH * 3.25);
+  cx.imageSmoothingEnabled = false;
+  camTo(townC().x * WW - VW / 2, townC().y * WH - VH * 0.62);
+}
+
+/* 世界归一坐标 → 屏幕游戏像素 */
+function WX(nx) { return Math.round(nx * WW - cam.x); }
+function WY(ny) { return Math.round(ny * WH - cam.y); }
+function camTo(x, y) {
+  cam.x = clamp(x, 0, Math.max(0, WW - VW));
+  cam.y = clamp(y, 0, Math.max(0, WH - VH));
+  cam.tx = cam.x; cam.ty = cam.y;
+}
+
+/* ---------- 主循环 ---------- */
+let lastT = 0;
+function loop(ts) {
+  if (!lastT) lastT = ts;
+  const dt = Math.min(0.06, (ts - lastT) / 1000);
+  lastT = ts;
+  if (cv && (cv.clientWidth !== CW || cv.clientHeight !== CH)) resize();
+  if (S) {
+    tickLogic(dt);
+    cam.idle += dt;
+    cam.x += (cam.tx - cam.x) * Math.min(1, dt * 6);
+    cam.y += (cam.ty - cam.y) * Math.min(1, dt * 6);
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+function viewToWorld(clientX, clientY) {
+  const rect = cv.getBoundingClientRect();
+  const sx = (clientX - rect.left) / rect.width * VW;
+  const sy = (clientY - rect.top) / rect.height * VH;
+  return { x: (sx + cam.x) / WW, y: (sy + cam.y) / WH, sx, sy };
+}
+
+/* ---------- 绘制 ---------- */
+function draw() {
+  if (!cx || !S) return;
+  cx.setTransform(PSX, 0, 0, PSY, 0, 0);
+  // 底色
+  cx.fillStyle = COL.grassD;
+  cx.fillRect(0, 0, VW, VH);
+
+  drawFields();
+  drawRoads();
+  drawHunts();
+  drawTown();
+  drawCities();
+  drawUnits();
+  drawMonsters();
+  drawRoamers();
+  drawDisciples();
+  drawFx();
+  drawClock();
+  drawMinimap();
+}
+
+/* ---------- 缩略图导航（大图必需） ---------- */
+function miniRect() { return { w: 30, h: Math.round(30 * WH / WW), x: VW - 36, y: 64 }; }
+function drawMinimap() {
+  const m = miniRect(), mw = m.w, mh = m.h, mx = m.x, my = m.y;
+  cx.fillStyle = 'rgba(8,12,9,0.78)'; cx.fillRect(mx - 2, my - 2, mw + 4, mh + 4);
+  cx.fillStyle = 'rgba(60,74,52,0.55)'; cx.fillRect(mx, my, mw, mh);
+  // 城市
+  ['xian', 'mo', 'yao'].forEach(k => {
+    const c = CITY_HOME[k];
+    cx.fillStyle = S.cities[k].owner === 'you' ? '#e8c87a' : FACTION[k].color;
+    cx.fillRect(mx + c.x * mw - 2, my + c.y * mh - 2, 4, 4);
+  });
+  // 练级区（我=亮，敌=暗）
+  HUNT.forEach(h => {
+    cx.fillStyle = zoneMine(h) ? '#b8c46a' : 'rgba(150,120,110,0.6)';
+    cx.fillRect(mx + h.fx * mw - 1, my + h.fy * mh - 1, 2, 2);
+  });
+  // 弟子
+  S.disciples.forEach(d => {
+    cx.fillStyle = d.mo ? '#e06060' : '#f0e0b0';
+    cx.fillRect(mx + d.x * mw - 1, my + d.y * mh - 1, 2, 2);
+  });
+  // 视野框
+  cx.fillStyle = 'rgba(232,200,122,0.18)';
+  cx.fillRect(mx + cam.x / WW * mw, my + cam.y / WH * mh, VW / WW * mw, VH / WH * mh);
+  cx.fillStyle = 'rgba(232,200,122,0.5)';
+  cx.fillRect(mx + cam.x / WW * mw, my + cam.y / WH * mh, VW / WW * mw, 1);
+}
+
+function drawFields() {
+  // 草地：按世界格（8px）用确定性噪声加深浅
+  const step = 8;
+  const x0 = Math.floor(cam.x / step) * step, y0 = Math.floor(cam.y / step) * step;
+  for (let wy = y0; wy < cam.y + VH; wy += step) {
+    for (let wx = x0; wx < cam.x + VW; wx += step) {
+      const h = ((wx * 73856093) ^ (wy * 19349663)) >>> 0;
+      const v = h % 7;
+      cx.fillStyle = v === 0 ? '#25331f' : (v === 1 ? '#2e3d26' : COL.grass);
+      const px = wx - cam.x, py = wy - cam.y;
+      cx.fillRect(px, py, step, step);
+      if (v === 2) { // 草丛
+        cx.fillStyle = '#3a4a2c';
+        cx.fillRect(px + 2, py + 5, 1, 2); cx.fillRect(px + 4, py + 4, 1, 3);
+      }
+      if (v === 5) { // 石子
+        cx.fillStyle = '#4b4a3e';
+        cx.fillRect(px + 3, py + 3, 2, 1);
+      }
+    }
+  }
+  // 野外陈设 / 湖 / 界碑 / 北境山脊
+  drawRidge();
+  drawScenery();
+  drawLakes();
+  drawStele();
+}
+function drawRidge() {
+  const baseY = WH * 0.052;
+  for (let i = 0; i < 26; i++) {
+    const wx = (i / 25) * WW + ((i * 13) % 18);
+    const sy = Math.round(baseY - cam.y + 12);
+    const sx = Math.round(wx - cam.x);
+    if (sx < -70 || sx > VW + 70) continue;
+    mountain(sx, sy, 'xian', i * 17, 42 + ((i * 29) % 54));
+  }
+}
+
+/* 地域判定：左上仙、右上魔、下半妖 */
+function regionAt(nx, ny) { return ny > 0.52 ? 'yao' : (nx < 0.5 ? 'xian' : 'mo'); }
+function drawScenery() {
+  const cell = 30;
+  const x0 = Math.floor(cam.x / cell) * cell, y0 = Math.floor(cam.y / cell) * cell;
+  for (let wy = y0 - cell; wy < cam.y + VH + cell; wy += cell) {
+    for (let wx = x0 - cell; wx < cam.x + VW + cell; wx += cell) {
+      const h = ((wx * 2654435761) ^ (wy * 40503)) >>> 0;
+      if (h % 100 > 66) {                               // 空格的草点纹理
+        const gx = wx - cam.x + ((h >> 3) % 26), gy = wy - cam.y + ((h >> 7) % 22);
+        cx.fillStyle = 'rgba(74,88,60,0.5)'; cx.fillRect(gx, gy, 2, 2);
+        continue;
+      }
+      const ox = (h >> 3) % 26, oy = (h >> 7) % 22;
+      const sx = wx - cam.x + ox, sy = wy - cam.y + oy;
+      const nx = (wx + ox) / WW, ny = (wy + oy) / WH;
+      // 让开城镇与练级区
+      if (Math.abs((nx - townC().x) * WW) < wTownClear().x && Math.abs((ny - townC().y) * WH) < wTownClear().y) continue;
+      let skip = false;
+      HUNT.forEach(z => { if (Math.abs((nx - z.fx) * WW) < 58 && Math.abs((ny - z.fy) * WH) < 36) skip = true; });
+      ['xian', 'mo', 'yao'].forEach(k => {
+        const e = CITY_HOME[k];
+        if (Math.abs((nx - e.x) * WW) < 80 && Math.abs((ny - e.y) * WH) < 62) skip = true;
+      });
+      if (skip) continue;
+      const reg = regionAt(wx / WW, wy / WH);
+      // 每 4 格来一处山，其余按地域放草木石骨
+      if (h % 7 === 0) { mountain(sx, sy, reg, h); continue; }
+      const t = h % 3;
+      if (reg === 'mo') {
+        if (t === 0) deadTree(sx, sy); else if (t === 1) rock(sx, sy, '#5a4a48'); else bone(sx, sy - 2);
+      } else if (reg === 'yao') {
+        if (t === 0) bamboo(sx, sy); else if (t === 1) bush(sx, sy, '#4a6a34'); else rock(sx, sy, '#4a5240');
+      } else {
+        if (t === 0) tree(sx, sy); else if (t === 1) bush(sx, sy, '#3d5a30'); else rock(sx, sy, '#575748');
+      }
+    }
+  }
+}
+function wTownClear() { return { x: 92, y: 74 }; }
+function mountain(x, y, reg, h, hh0) {
+  const hh = hh0 || (10 + (h % 12));
+  const base = '#3a4434', top = reg === 'mo' ? '#4a3a3c' : (reg === 'yao' ? '#3d4a30' : '#3c4838');
+  for (let i = 0; i < hh; i++) {
+    const w = Math.round((hh - i) * (hh > 30 ? 0.42 : 0.9)) + 4;
+    cx.fillStyle = i < 4 ? shade(top, 0.14) : top;
+    cx.fillRect(x - w / 2 + 10, y - i, w, 2);
+  }
+  cx.fillStyle = base; cx.fillRect(x + 2, y, 22, 2);
+  if (hh > 24) { cx.fillStyle = '#d8dcd0'; cx.fillRect(x + 9, y - hh + 2, 2, 3); }
+}
+function bush(x, y, c) {
+  cx.fillStyle = c; cx.fillRect(x, y - 4, 7, 5);
+  cx.fillStyle = shade(c, 0.12); cx.fillRect(x + 1, y - 6, 5, 3);
+}
+function rock(x, y, c) {
+  cx.fillStyle = 'rgba(0,0,0,0.25)'; cx.fillRect(x, y, 7, 2);
+  cx.fillStyle = c; cx.fillRect(x + 1, y - 4, 5, 5);
+  cx.fillStyle = shade(c, 0.15); cx.fillRect(x + 2, y - 4, 3, 2);
+}
+function deadTree(x, y) {
+  cx.fillStyle = '#4a3a30'; cx.fillRect(x + 2, y - 9, 2, 10);
+  cx.fillStyle = '#5a4638'; cx.fillRect(x, y - 7, 2, 2); cx.fillRect(x + 4, y - 8, 3, 2);
+}
+function drawLakes() {
+  [[0.300, 0.560], [0.700, 0.560]].forEach(([nx, ny]) => {
+    const sx = WX(nx), sy = WY(ny);
+    if (sx < -120 || sx > VW + 120 || sy < -80 || sy > VH + 80) return;
+    cx.fillStyle = 'rgba(12,28,34,0.9)';
+    for (let i = 0; i < 5; i++) cx.fillRect(sx - 46 + i * 6, sy - 14 + i, 92 - i * 12, 26 - i * 2);
+    cx.fillStyle = '#1d3a44';
+    cx.fillRect(sx - 40, sy - 10, 80, 18);
+    cx.fillStyle = '#2a5058';
+    cx.fillRect(sx - 26, sy - 6, 18, 2); cx.fillRect(sx + 2, sy + 2, 22, 2);
+  });
+}
+function drawStele() {
+  const sx = WX(0.5), sy = WY(0.5);
+  if (sx < -40 || sx > VW + 40 || sy < -40 || sy > VH + 40) return;
+  cx.fillStyle = 'rgba(0,0,0,0.4)'; cx.fillRect(sx - 6, sy + 1, 12, 3);
+  cx.fillStyle = '#5a5648'; cx.fillRect(sx - 4, sy - 20, 8, 21);
+  cx.fillStyle = '#6e6a58'; cx.fillRect(sx - 4, sy - 20, 8, 2);
+  cx.fillStyle = '#d8c87a'; cx.fillRect(sx - 1, sy - 16, 2, 2);
+  cx.fillRect(sx - 1, sy - 12, 2, 2); cx.fillRect(sx - 1, sy - 8, 2, 2);
+}
+
+function drawRoads() {
+  const segs = [];
+  ['xian', 'mo', 'yao'].forEach(f => {
+    const c = CITY_HOME[f];
+    huntsOf(f).forEach(h => segs.push([c, { x: h.fx, y: h.fy }]));
+  });
+  // 三界主干道
+  segs.push([CITY_HOME.xian, { x: 0.50, y: 0.500 }]);
+  segs.push([CITY_HOME.mo, { x: 0.50, y: 0.500 }]);
+  segs.push([CITY_HOME.yao, { x: 0.50, y: 0.500 }]);
+  segs.push([CITY_HOME.xian, { x: 0.372, y: 0.205 }]);
+  segs.push([CITY_HOME.mo, { x: 0.628, y: 0.205 }]);
+  for (const [a, b] of segs) {
+    const steps = Math.round(Math.hypot((b.x - a.x) * WW, (b.y - a.y) * WH));
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps;
+      const nx = a.x + (b.x - a.x) * t, ny = a.y + (b.y - a.y) * t;
+      const sx = WX(nx), sy = WY(ny);
+      if (sx < -4 || sx > VW + 4 || sy < -4 || sy > VH + 4) continue;
+      cx.fillStyle = (s % 3 === 0) ? COL.dirtL : COL.dirt;
+      cx.fillRect(sx - 1, sy - 1, 3, 2);
+    }
+  }
+  // 三界分界：仙魔竖界、妖域横界（虚线）
+  cx.fillStyle = 'rgba(232,200,122,0.10)';
+  for (let wy = 60; wy < WH * 0.52; wy += 14) {
+    const sy = Math.round(wy - cam.y);
+    if (sy > -2 && sy < VH) cx.fillRect(Math.round(WW * 0.5 - cam.x), sy, 1, 7);
+  }
+  for (let wx = 0; wx < WW; wx += 14) {
+    const sx = Math.round(wx - cam.x);
+    const sy = Math.round(WH * 0.52 - cam.y);
+    if (sx > -2 && sx < VW && sy > -2 && sy < VH) cx.fillRect(sx, sy, 7, 1);
+  }
+}
+
+function drawHunts() {
+  HUNT.forEach(h => {
+    const p = huntPos(h), sx = WX(p.x), sy = WY(p.y);
+    if (sx < -80 || sx > VW + 80 || sy < -60 || sy > VH + 60) return;
+    const mine = zoneMine(h), oc = FACTION[h.owner].color;
+    // 区界地面
+    cx.fillStyle = 'rgba(0,0,0,0.32)'; cx.fillRect(sx - 42, sy - 21, 84, 42);
+    cx.fillStyle = h.c; cx.fillRect(sx - 40, sy - 19, 80, 38);
+    cx.fillStyle = shade(h.c, 0.09); cx.fillRect(sx - 36, sy - 15, 72, 30);
+    // 地面杂斑（按 id 定型）
+    const seed = h.tier * 7 + (h.owner === 'mo' ? 3 : h.owner === 'yao' ? 5 : 0);
+    cx.fillStyle = 'rgba(0,0,0,0.22)';
+    for (let i = 0; i < 9; i++) {
+      cx.fillRect(sx - 32 + ((i * 13 + seed * 3) % 64), sy - 12 + ((i * 9 + seed) % 25), 5, 3);
+    }
+    // 装饰：仙=松，魔=骨，妖=竹
+    for (let i = 0; i < 4; i++) {
+      const tx = sx - 34 + i * 22, ty = sy - 13 - (i % 2) * 5;
+      if (h.owner === 'mo') bone(tx, ty);
+      else if (h.owner === 'yao') bamboo(tx, ty);
+      else tree(tx, ty);
+    }
+    // 归属边线
+    cx.fillStyle = mine ? '#d8c46a' : oc;
+    cx.fillRect(sx - 40, sy - 19, 80, 1); cx.fillRect(sx - 40, sy + 18, 80, 1);
+    cx.fillRect(sx - 40, sy - 19, 1, 38); cx.fillRect(sx + 39, sy - 19, 1, 38);
+    // 名牌
+    cx.fillStyle = 'rgba(8,10,7,0.88)'; cx.fillRect(sx - 36, sy - 34, 72, 14);
+    cx.fillStyle = mine ? COL.gold : oc;
+    cx.fillRect(sx - 36, sy - 34, 72, 1);
+    cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+    cx.font = '8px monospace';
+    cx.fillStyle = mine ? '#e8dcc8' : '#d8c0b0';
+    cx.fillText(h.n + ' Lv' + h.lv, sx, sy - 23);
+    // 归属小字
+    cx.font = '6px monospace';
+    cx.fillStyle = mine ? '#a8c88a' : oc;
+    cx.fillText(mine ? '我' : FACTION[h.owner].name, sx, sy - 36);
+    // 档位点
+    for (let i = 0; i < h.tier; i++) {
+      cx.fillStyle = mine ? '#d8c46a' : oc;
+      cx.fillRect(sx - 2 + i * 4, sy + 22, 2, 2);
+    }
+  });
+}
+function tree(x, y) {
+  cx.fillStyle = '#3a2c1c'; cx.fillRect(x + 2, y, 2, 5);
+  cx.fillStyle = '#2f4526'; cx.fillRect(x, y - 7, 6, 8);
+  cx.fillStyle = '#3d5a30'; cx.fillRect(x + 1, y - 6, 4, 4);
+}
+function bone(x, y) {
+  cx.fillStyle = '#c8c0a8'; cx.fillRect(x + 2, y - 4, 1, 7);
+  cx.fillRect(x, y - 6, 5, 1);
+  cx.fillStyle = '#d8d2bc'; cx.fillRect(x + 3, y - 6, 2, 2);
+}
+function bamboo(x, y) {
+  cx.fillStyle = '#4a6a38'; cx.fillRect(x + 2, y - 9, 2, 12);
+  cx.fillStyle = '#5e8244'; cx.fillRect(x, y - 7, 2, 2); cx.fillRect(x + 4, y - 5, 2, 2);
+  cx.fillStyle = '#3a5628'; cx.fillRect(x + 2, y - 3, 2, 1);
+}
+
+function drawTown() {
+  const c = townC(), sx = WX(c.x), sy = WY(c.y);
+  const w = 68, h = 52;
+  if (sx < -w - 30 || sx > VW + w + 30 || sy < -h - 30 || sy > VH + h + 30) return;
+
+  // 城外阴影
+  cx.fillStyle = 'rgba(0,0,0,0.35)';
+  cx.fillRect(sx - w - 4, sy - h - 2, w * 2 + 8, h * 2 + 8);
+  // 草地平台
+  cx.fillStyle = '#3b4527';
+  cx.fillRect(sx - w - 2, sy - h - 2, w * 2 + 4, h * 2 + 4);
+  // 内院泥地
+  cx.fillStyle = '#463c2b';
+  cx.fillRect(sx - w + 6, sy - h + 6, w * 2 - 12, h * 2 - 12);
+  cx.fillStyle = '#4f4531';
+  for (let i = 0; i < 40; i++) {
+    const nx = sx - w + 10 + ((i * 37) % (w * 2 - 24));
+    const ny = sy - h + 10 + ((i * 53) % (h * 2 - 24));
+    cx.fillRect(nx, ny, 2, 1);
+  }
+
+  // 城墙：受击后颜色变暗（血量百分比）
+  const chp = S.cities[S.faction], ratio = Math.max(0, Math.min(1, chp.hp / chp.hpMax));
+  const wallC = ratio > 0.6 ? '#6b6355' : (ratio > 0.3 ? '#5a5040' : '#4a3a34');
+  const wallD = ratio > 0.6 ? '#4a4438' : '#3a3028';
+  // 上下墙
+  [sy - h, sy + h - 3].forEach(wy => {
+    cx.fillStyle = wallD; cx.fillRect(sx - w, wy, w * 2, 3);
+    cx.fillStyle = wallC; cx.fillRect(sx - w, wy, w * 2, 2);
+    for (let x = sx - w; x < sx + w; x += 6) {
+      cx.fillStyle = wallC; cx.fillRect(x, wy - (wy < sy ? 2 : 0), 3, 2);
+    }
+  });
+  // 左右墙
+  [sx - w, sx + w - 3].forEach(wx => {
+    cx.fillStyle = wallD; cx.fillRect(wx, sy - h, 3, h * 2);
+    cx.fillStyle = wallC; cx.fillRect(wx, sy - h, 2, h * 2);
+  });
+  // 四角望楼
+  [[sx - w - 2, sy - h - 4], [sx + w - 6, sy - h - 4], [sx - w - 2, sy + h - 8], [sx + w - 6, sy + h - 8]].forEach(([bx, by]) => {
+    cx.fillStyle = '#3a3428'; cx.fillRect(bx, by, 9, 12);
+    cx.fillStyle = wallC; cx.fillRect(bx, by, 8, 10);
+    cx.fillStyle = wallD; cx.fillRect(bx + 1, by + 2, 3, 3);
+    cx.fillStyle = '#8a6a30'; cx.fillRect(bx + 1, by - 2, 6, 2);
+  });
+  // 城门
+  cx.fillStyle = '#15110c'; cx.fillRect(sx - 7, sy + h - 9, 14, 9);
+  cx.fillStyle = '#6b5230'; cx.fillRect(sx - 7, sy + h - 9, 14, 1);
+  cx.fillStyle = '#2a2118'; cx.fillRect(sx - 1, sy + h - 9, 2, 9);
+
+  // 建筑地基
+  S.slots.forEach(sl => {
+    const p = slotPos(sl.i), bx = WX(p.x), by = WY(p.y);
+    if (!sl.fac) {
+      // 待建的荒草地基：夯土色，低对比描边，一点碎石
+      cx.fillStyle = '#332a1e'; cx.fillRect(bx - 12, by - 7, 24, 15);
+      cx.fillStyle = 'rgba(120,101,68,0.55)';
+      cx.fillRect(bx - 12, by - 7, 24, 1); cx.fillRect(bx - 12, by + 7, 24, 1);
+      cx.fillRect(bx - 12, by - 7, 1, 15); cx.fillRect(bx + 11, by - 7, 1, 15);
+      cx.fillStyle = 'rgba(90,78,56,0.9)'; cx.fillRect(bx - 6, by - 1, 3, 2); cx.fillRect(bx + 4, by + 2, 2, 1);
+      cx.fillStyle = 'rgba(232,220,200,0.30)'; cx.font = '8px monospace'; cx.textAlign = 'center';
+      cx.fillText('+', bx, by + 3);
+      return;
+    }
+    building(bx, by, sl.fac, sl.lv);
+  });
+
+  // 山门大殿
+  hall(sx, sy - 4, S.rank);
+  // 城名匾额（挂城门上方）
+  cx.fillStyle = 'rgba(10,8,6,0.9)'; cx.fillRect(sx - 18, sy + h - 18, 36, 10);
+  cx.fillStyle = 'rgba(200,170,110,0.45)'; cx.fillRect(sx - 18, sy + h - 18, 36, 1);
+  cx.fillStyle = COL.gold; cx.font = '7px monospace'; cx.textAlign = 'center';
+  cx.fillText(FACTION[S.faction].city, sx, sy + h - 10);
+}
+
+function hall(x, y, rank) {
+  // 台基
+  cx.fillStyle = '#4a4232'; cx.fillRect(x - 24, y + 8, 48, 7);
+  cx.fillStyle = '#5a5140'; cx.fillRect(x - 21, y + 8, 42, 2);
+  // 墙身
+  cx.fillStyle = '#4e3a26'; cx.fillRect(x - 16, y - 8, 32, 16);
+  cx.fillStyle = '#5e4830'; cx.fillRect(x - 16, y - 8, 32, 1);
+  cx.fillStyle = '#2e2417'; cx.fillRect(x - 16, y + 7, 32, 1);
+  // 门窗
+  cx.fillStyle = '#0d0a06'; cx.fillRect(x - 4, y, 8, 8);
+  cx.fillStyle = 'rgba(240,200,130,0.7)'; cx.fillRect(x - 4, y, 8, 1);
+  cx.fillStyle = '#c8a35a'; cx.fillRect(x - 13, y - 3, 3, 5); cx.fillRect(x + 10, y - 3, 3, 5);
+  // 三重檐
+  for (let i = 0; i < 5; i++) {
+    const ww = 48 - i * 4;
+    cx.fillStyle = i % 2 ? '#7a4e28' : '#8a5e34';
+    cx.fillRect(x - ww / 2, y - 10 - i * 2, ww, 2);
+  }
+  cx.fillStyle = '#a8783c'; cx.fillRect(x - 22, y - 10, 44, 1);
+  cx.fillStyle = '#5a3a1e'; cx.fillRect(x - 2, y - 22, 4, 4);
+  cx.fillStyle = '#d8b060'; cx.fillRect(x - 1, y - 26, 2, 4);
+  // 灯笼
+  for (let i = 0; i < Math.min(6, rank + 1); i++) {
+    cx.fillStyle = (S.t * 2 + i) % 2 < 1 ? '#e08040' : '#a05028';
+    cx.fillRect(x - 18 + i * 7, y + 9, 2, 3);
+  }
+}
+
+function building(x, y, type, lv) {
+  const f = FAC[type];
+  const w = 22 + lv * 2, h = 13 + lv * 2;
+  // 影
+  cx.fillStyle = 'rgba(0,0,0,0.45)'; cx.fillRect(x - w / 2 - 1, y + 1, w + 2, 3);
+  // 墙身（比地面亮，才看得出是房子）
+  cx.fillStyle = '#5c4a33'; cx.fillRect(x - w / 2, y - h, w, h);
+  cx.fillStyle = '#6e5940'; cx.fillRect(x - w / 2, y - h, w, 1);
+  cx.fillStyle = '#3a2e1e'; cx.fillRect(x - w / 2 - 1, y - 1, w + 2, 1);
+  // 砖缝
+  cx.fillStyle = 'rgba(0,0,0,0.26)';
+  for (let i = 1; i < 3; i++) cx.fillRect(x - w / 2 + 1, y - h + i * 4, w - 2, 1);
+  // 门
+  cx.fillStyle = '#120e08'; cx.fillRect(x - 3, y - 9, 6, 8);
+  cx.fillStyle = 'rgba(240,190,110,0.5)'; cx.fillRect(x - 3, y - 9, 6, 1);
+  // 窗
+  cx.fillStyle = type === 'jing' ? 'rgba(200,164,214,0.95)' : 'rgba(244,196,116,0.95)';
+  cx.fillRect(x - w / 2 + 3, y - h + 4, 4, 4);
+  cx.fillRect(x + w / 2 - 7, y - h + 4, 4, 4);
+  // 台阶式屋顶
+  const rw0 = w + 12;
+  for (let i = 0; i < 4; i++) {
+    const rw = rw0 - i * 3;
+    cx.fillStyle = i % 2 ? shade(f.c, -0.06) : f.c;
+    cx.fillRect(x - rw / 2, y - h - 3 - i * 3, rw, 3);
+  }
+  cx.fillStyle = shade(f.c, 0.22); cx.fillRect(x - rw0 / 2 + 3, y - h - 3, rw0 - 6, 1);
+  cx.fillStyle = '#2a2018'; cx.fillRect(x - 1, y - h - 15, 2, 3);
+  // 等级点
+  for (let i = 0; i < lv; i++) { cx.fillStyle = '#f0d79a'; cx.fillRect(x - 3 + i * 3, y - 3, 1, 1); }
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  r = clamp(r + k * 255, 0, 255); g = clamp(g + k * 255, 0, 255); b = clamp(b + k * 255, 0, 255);
+  return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
+}
+
+function drawCities() {
+  ['xian', 'mo', 'yao'].forEach(id => {
+    if (id === S.faction) return;
+    const p = edgePos(id), sx = WX(p.x), sy = WY(p.y);
+    if (sx < -80 || sx > VW + 80 || sy < -80 || sy > VH + 80) return;
+    const c = S.cities[id], mine = c.owner === 'you';
+    const w = 46, h = 32;
+    const fc = FACTION[id].color;
+    // 平台
+    cx.fillStyle = 'rgba(0,0,0,0.42)'; cx.fillRect(sx - w - 3, sy - h - 3, w * 2 + 6, h * 2 + 6);
+    cx.fillStyle = '#3b4527'; cx.fillRect(sx - w, sy - h, w * 2, h * 2);
+    cx.fillStyle = '#463c2b'; cx.fillRect(sx - w + 5, sy - h + 5, w * 2 - 10, h * 2 - 10);
+    // 城墙
+    const wc = mine ? '#6a5a34' : shade(fc, -0.5);
+    const wd = mine ? '#4a4438' : shade(fc, -0.68);
+    [sy - h, sy + h - 3].forEach(wy => {
+      cx.fillStyle = wd; cx.fillRect(sx - w, wy, w * 2, 3);
+      cx.fillStyle = wc; cx.fillRect(sx - w, wy, w * 2, 2);
+      for (let x = sx - w; x < sx + w; x += 6) { cx.fillStyle = wc; cx.fillRect(x, wy - 2, 3, 2); }
+    });
+    [sx - w, sx + w - 3].forEach(wx => {
+      cx.fillStyle = wd; cx.fillRect(wx, sy - h, 3, h * 2);
+      cx.fillStyle = wc; cx.fillRect(wx, sy - h, 2, h * 2);
+    });
+    // 角楼
+    [[sx - w - 2, sy - h - 4], [sx + w - 6, sy - h - 4], [sx - w - 2, sy + h - 8], [sx + w - 6, sy + h - 8]].forEach(([bx, by]) => {
+      cx.fillStyle = '#2a2418'; cx.fillRect(bx, by, 9, 12);
+      cx.fillStyle = wc; cx.fillRect(bx, by, 8, 10);
+      cx.fillStyle = fc; cx.fillRect(bx + 1, by - 2, 6, 2);
+    });
+    // 主殿
+    hall(sx, sy - 6, Math.min(5, c.bldg));
+    // 城门
+    cx.fillStyle = '#15110c'; cx.fillRect(sx - 7, sy + h - 9, 14, 9);
+    // 旗
+    cx.fillStyle = fc; cx.fillRect(sx + w - 12, sy - 26, 1, 12); cx.fillRect(sx + w - 11, sy - 26, 6, 4);
+    // 名牌 + 血条
+    cx.fillStyle = 'rgba(8,10,7,0.9)'; cx.fillRect(sx - 38, sy + h + 4, 76, 24);
+    cx.textAlign = 'center';
+    cx.font = '8px monospace';
+    cx.fillStyle = mine ? COL.gold : fc;
+    cx.fillText(FACTION[id].name + ' · ' + FACTION[id].city, sx, sy + h + 15);
+    cx.fillStyle = '#2a241c'; cx.fillRect(sx - 22, sy + h + 19, 44, 2);
+    cx.fillStyle = mine ? '#c8b756' : '#c06050';
+    cx.fillRect(sx - 22, sy + h + 19, 44 * Math.max(0, c.hp / c.hpMax), 2);
+    cx.font = '6px monospace'; cx.fillStyle = 'rgba(200,190,170,0.85)';
+    cx.fillText('兵' + Math.round(c.army) + ' · ' + CITY_LEVEL[Math.min(5, c.bldg - 1)], sx, sy + h + 27);
+  });
+}
+
+function drawMonsters() {
+  S.monsters.forEach(m => {
+    if (m.hp <= 0) return;
+    const sx = WX(m.x), sy = WY(m.y);
+    if (sx < -14 || sx > VW + 14 || sy < -14 || sy > VH + 14) return;
+    const tier = m.tier;
+    const w = 8 + tier * 2, h = 7 + tier;
+    const bob = Math.round(Math.sin(S.t * 4 + m.kind) * 1);
+    // 影
+    cx.fillStyle = 'rgba(0,0,0,0.35)'; cx.fillRect(sx - w / 2, sy + 2, w, 2);
+    // 身
+    cx.fillStyle = m.hurt > 0 ? '#e8b0a0' : '#3b2c3e';
+    cx.fillRect(sx - w / 2, sy - h + bob, w, h + 2);
+    cx.fillRect(sx - w / 2 - 1, sy - 2 + bob, w + 2, 3);
+    // 角
+    cx.fillStyle = '#6a4550';
+    cx.fillRect(sx - w / 2 + 1, sy - h - 3 + bob, 2, 3);
+    cx.fillRect(sx + w / 2 - 3, sy - h - 3 + bob, 2, 3);
+    // 眼
+    cx.fillStyle = '#f0c060';
+    cx.fillRect(sx - w / 2 + 2, sy - h + 2 + bob, 2, 2);
+    cx.fillRect(sx + w / 2 - 4, sy - h + 2 + bob, 2, 2);
+    // 血条
+    const p = m.hp / m.hpMax;
+    cx.fillStyle = '#000'; cx.fillRect(sx - w / 2 - 1, sy - h - 6 + bob, w + 2, 2);
+    cx.fillStyle = p > 0.5 ? '#c8b756' : '#d06050';
+    cx.fillRect(sx - w / 2 - 1, sy - h - 6 + bob, Math.round((w + 2) * p), 2);
+  });
+}
+
+/* ---------- 人形像素小人（头/发/颈/袍/双臂/双腿/兵器，约 22px 高） ---------- */
+function human(x, y, o) {
+  const f = o.frame || 0, face = o.face || 1;
+  const R = o.robe, skin = o.skin || '#e8c8a0', hair = o.hair || '#241a12';
+  const sw = f ? 1 : 0;
+  // 落地影
+  cx.fillStyle = 'rgba(0,0,0,0.42)'; cx.fillRect(x - 5, y - 1, 10, 2);
+  // 腿（两帧交替）
+  cx.fillStyle = '#2a251c';
+  cx.fillRect(x - 2, y - 5 + sw, 2, 4);
+  cx.fillRect(x + 1, y - 5 + (1 - sw), 2, 4);
+  cx.fillStyle = '#191510';
+  cx.fillRect(x - 2, y - 1 + sw, 2, 1);
+  cx.fillRect(x + 1, y - 2 + (1 - sw), 2, 1);
+  // 袍身（6 宽，下摆 8）
+  cx.fillStyle = R;
+  cx.fillRect(x - 3, y - 14, 6, 9);
+  cx.fillRect(x - 4, y - 6, 8, 2);
+  cx.fillStyle = shade(R, -0.16);
+  cx.fillRect(x - 3, y - 14, 1, 9);
+  // 交领与腰带
+  cx.fillStyle = shade(R, 0.2); cx.fillRect(x - 1, y - 14, 2, 1);
+  cx.fillStyle = '#c8a35a'; cx.fillRect(x - 3, y - 8, 6, 1);
+  // 双臂（随步态前后摆）
+  cx.fillStyle = shade(R, -0.05);
+  cx.fillRect(x - 5, y - 13 + sw, 2, 6);
+  cx.fillRect(x + 3, y - 13 + (1 - sw), 2, 6);
+  cx.fillStyle = skin;
+  cx.fillRect(x - 5, y - 7 + sw, 2, 2);
+  cx.fillRect(x + 3, y - 7 + (1 - sw), 2, 2);
+  // 颈与头（5×5）
+  cx.fillStyle = shade(skin, -0.14); cx.fillRect(x - 1, y - 16, 2, 2);
+  cx.fillStyle = skin; cx.fillRect(x - 2, y - 20, 5, 5);
+  cx.fillStyle = shade(skin, -0.22); cx.fillRect(x - 1, y - 16, 2, 1);
+  // 发（顶 + 两侧鬓）
+  cx.fillStyle = hair;
+  cx.fillRect(x - 2, y - 22, 5, 3);
+  cx.fillRect(x - 2, y - 19, 1, 2);
+  cx.fillRect(x + 2, y - 19, 1, 2);
+  // 眼
+  cx.fillStyle = '#241c14';
+  cx.fillRect(x - 1, y - 18, 1, 1);
+  cx.fillRect(x + 1, y - 18, 1, 1);
+  // 兵器（依道途）
+  const w = o.weapon;
+  if (w === 'sword') {
+    cx.fillStyle = '#cfd8e2'; cx.fillRect(x + 6, y - 18, 1, 13);
+    cx.fillStyle = '#8a7440'; cx.fillRect(x + 4, y - 6, 4, 1);
+    cx.fillStyle = '#e8eef4'; cx.fillRect(x + 6, y - 18, 1, 2);
+  } else if (w === 'blade') {
+    cx.fillStyle = '#c8b48a'; cx.fillRect(x + 6, y - 17, 2, 11);
+    cx.fillStyle = '#8a7040'; cx.fillRect(x + 5, y - 7, 4, 1);
+  } else if (w === 'staff') {
+    cx.fillStyle = '#7a5a34'; cx.fillRect(x + 6, y - 17, 1, 13);
+    cx.fillStyle = '#e8c87a'; cx.fillRect(x + 5, y - 18, 3, 2);
+  } else if (w === 'fan') {
+    cx.fillStyle = 'rgba(216,220,230,0.9)';
+    cx.fillRect(x + 5, y - 14, 4, 3);
+    cx.fillStyle = '#8a7440'; cx.fillRect(x + 5, y - 11, 1, 4);
+  } else if (w === 'flag') {
+    cx.fillStyle = '#7a5a34'; cx.fillRect(x + 6, y - 16, 1, 12);
+    cx.fillStyle = o.flagC || '#c05050'; cx.fillRect(x + 7, y - 16, 5, 4);
+  }
+}
+
+function weaponOf(path) {
+  if (path === '剑修') return 'sword';
+  if (path === '器修') return 'blade';
+  if (path === '丹修') return 'staff';
+  if (path === '阵修') return 'flag';
+  if (path === '符修') return 'fan';
+  return 'blade';
+}
+function drawDisciples() {
+  S.disciples.forEach(d => {
+    const sx = WX(d.x), sy = WY(d.y);
+    if (sx < -24 || sx > VW + 24 || sy < -34 || sy > VH + 24) return;
+    const walking = Math.abs(d.tx - d.x) * WW > 2 || Math.abs(d.ty - d.y) * WH > 2;
+    const frame = walking ? (Math.floor(S.t * 7 + (d.born || 0)) % 2) : 0;
+    const robe = d.mo ? '#8a3a3a' : FACTION[S.faction].robe;
+    if (d.mo) {
+      cx.fillStyle = 'rgba(200,70,70,' + (0.18 + 0.12 * Math.sin(S.t * 5 + (d.born || 0))) + ')';
+      cx.fillRect(sx - 8, sy - 22, 16, 23);
+    }
+    human(sx, sy, {
+      robe, frame, face: d.face,
+      skin: d.race === '妖' ? '#9ac48a' : '#e8c8a0',
+      hair: d.race === '妖' ? '#3a1c34' : '#241a12',
+      weapon: weaponOf(d.path), flagC: FACTION[S.faction].color
+    });
+    // 状态点（头顶右侧）
+    const st = d.st8;
+    cx.fillStyle = st.indexOf('hunt') === 0 ? '#e08050'
+      : st.indexOf('train') === 0 ? '#8ac08a'
+        : st.indexOf('shop') === 0 ? '#e8c87a'
+          : st.indexOf('rest') === 0 ? '#8fa8c0' : '#8a8278';
+    cx.fillRect(sx + 6, sy - 25, 2, 2);
+    // 修为条 / 血条
+    const pr = Math.min(1, d.exp / need(d.lv));
+    cx.fillStyle = 'rgba(0,0,0,0.6)'; cx.fillRect(sx - 5, sy + 2, 10, 1);
+    cx.fillStyle = '#c8b756'; cx.fillRect(sx - 5, sy + 2, Math.round(10 * pr), 1);
+    if (d.hp < d.hpMax) {
+      cx.fillStyle = 'rgba(0,0,0,0.6)'; cx.fillRect(sx - 5, sy + 4, 10, 1);
+      cx.fillStyle = '#c05040'; cx.fillRect(sx - 5, sy + 4, Math.round(10 * d.hp / d.hpMax), 1);
+    }
+    // 越境 / 交战标注
+    if (d.raidZone) {
+      cx.font = '6px monospace'; cx.textAlign = 'center';
+      cx.fillStyle = 'rgba(0,0,0,0.8)'; cx.fillText('越境 ' + d.name + ' ' + d.lv, sx + 1, sy - 26 + 1);
+      cx.fillStyle = '#e08a6a'; cx.fillText('越境 ' + d.name + ' ' + d.lv, sx, sy - 26);
+    }
+  });
+}
+function drawRoamers() {
+  if (!S.roamers) return;
+  S.roamers.forEach(r => {
+    if (r.dead) return;
+    const sx = WX(r.x), sy = WY(r.y);
+    if (sx < -24 || sx > VW + 24 || sy < -34 || sy > VH + 24) return;
+    const walking = Math.abs(r.tx - r.x) * WW > 2 || Math.abs(r.ty - r.y) * WH > 2;
+    const frame = walking ? (Math.floor(S.t * 7 + (r.lv || 0)) % 2) : 0;
+    const fc = FACTION[r.city];
+    const robe = shade(fc.robe, -0.22);
+    // 敌气
+    cx.fillStyle = 'rgba(180,60,60,' + (0.10 + 0.08 * Math.sin(S.t * 4 + r.lv)) + ')';
+    cx.fillRect(sx - 7, sy - 21, 14, 22);
+    human(sx, sy, {
+      robe, frame, face: r.face, skin: r.city === 'yao' ? '#a8c890' : '#e0b898',
+      hair: r.city === 'mo' ? '#1a1010' : '#2a2018',
+      weapon: r.city === 'mo' ? 'blade' : (r.city === 'yao' ? 'blade' : 'sword'),
+      flagC: fc.color
+    });
+    // 标签：名 + 级
+    cx.font = '6px monospace'; cx.textAlign = 'center';
+    cx.fillStyle = 'rgba(0,0,0,0.82)'; cx.fillText(r.name + ' ' + r.lv, sx + 1, sy - 24 + 1);
+    cx.fillStyle = fc.color; cx.fillText(r.name + ' ' + r.lv, sx, sy - 24);
+    // 血条
+    cx.fillStyle = 'rgba(0,0,0,0.6)'; cx.fillRect(sx - 6, sy + 2, 12, 1);
+    cx.fillStyle = '#c05040'; cx.fillRect(sx - 6, sy + 2, Math.round(12 * Math.max(0, r.hp / r.hpMax)), 1);
+  });
+}
+function drawUnits() {
+  S.units.forEach(u => {
+    const sx = WX(u.x), sy = WY(u.y);
+    if (sx < -10 || sx > VW + 10) return;
+    const mine = u.side === 'you';
+    const col = mine ? '#e8c87a' : '#d05050';
+    cx.fillStyle = 'rgba(0,0,0,0.4)'; cx.fillRect(sx - 6, sy + 2, 12, 3);
+    // 队列
+    for (let i = 0; i < 4; i++) {
+      cx.fillStyle = i % 2 ? shade(col, -0.15) : col;
+      cx.fillRect(sx - 6 + i * 3, sy - 3 - (i % 2), 2, 5);
+      cx.fillStyle = '#241a12'; cx.fillRect(sx - 6 + i * 3, sy - 5 - (i % 2), 2, 2);
+    }
+    // 旗
+    cx.fillStyle = col;
+    cx.fillRect(sx + 5, sy - 12, 1, 12);
+    cx.fillRect(sx + 6, sy - 12, 5, 4);
+    cx.fillStyle = '#1a140e'; cx.fillRect(sx + 7, sy - 11, 2, 2);
+  });
+}
+
+function drawFx() {
+  S.fx.forEach(f => {
+    const sx = WX(f.x), sy = WY(f.y);
+    if (sx < -20 || sx > VW + 20 || sy < -6 || sy > VH + 6) return;
+    cx.globalAlpha = Math.max(0, Math.min(1, f.life / 1.2));
+    cx.font = '7px monospace'; cx.textAlign = 'center';
+    cx.fillStyle = 'rgba(0,0,0,0.8)'; cx.fillText(f.t, sx + 1, sy + 1);
+    cx.fillStyle = f.c; cx.fillText(f.t, sx, sy);
+    cx.globalAlpha = 1;
+  });
+}
+
+function drawClock() {
+  // 昼夜：夜晚压暗
+  const d = S.day;
+  const dark = d < 6 ? 0.45 : (d < 8 ? 0.45 * (8 - d) / 2 : (d > 18 ? Math.min(0.45, (d - 18) * 0.12) : 0));
+  if (dark > 0.02) {
+    cx.fillStyle = 'rgba(6,10,18,' + dark.toFixed(2) + ')';
+    cx.fillRect(0, 0, VW, VH);
+  }
+  // 边角影
+  cx.fillStyle = 'rgba(0,0,0,0.18)';
+  cx.fillRect(0, 0, VW, 3); cx.fillRect(0, VH - 3, VW, 3);
+}
+
+/* ---------- HUD ---------- */
+function hud() {
+  if (!S) return;
+  const el = document.getElementById('hud');
+  const c = S.cities[S.faction];
+  el.innerHTML =
+    '<div class="r1"><span>' + FACTION[S.faction].name + ' · ' + S.year + '年' + S.month + '月' + Math.floor(S.day) + '日</span>' +
+    '<span class="rank">' + RANK_NAME[S.rank] + '</span>' +
+    '<span class="sp">' + (S.paused ? '暂停' : 'x' + S.speed) + '</span></div>' +
+    '<div class="r2">' +
+    '<span>银 ' + num(S.silver) + '</span>' +
+    '<span>香 ' + Math.floor(S.incense) + '</span>' +
+    '<span>道心 ' + dOf() + '</span>' +
+    '<span>上限 ' + LN().toFixed(1) + '</span>' +
+    '<span>门人 ' + S.disciples.length + '/14</span>' +
+    '<span>药材 ' + S.mats + '</span>' +
+    '</div>' +
+    '<div class="hp"><i style="width:' + Math.max(0, Math.min(100, c.hp / c.hpMax * 100)) + '%"></i></div>';
+  const lg = document.getElementById('log');
+  if (lg) lg.innerHTML = S.log.slice(0, 3).map((t, i) => '<p class="l' + i + '">' + t + '</p>').join('');
+  document.getElementById('speed').textContent = 'x' + S.speed;
+  document.getElementById('pause').textContent = S.paused ? '▶' : 'II';
+}
+
+/* ---------- 手势：拖动地图 / 点选 ---------- */
+let downT = 0, downPos = null, moved = 0, lastTap = 0;
+function onDown(e) {
+  const ev = e.touches ? e.touches[0] : e;
+  downT = Date.now(); moved = 0;
+  downPos = { x: ev.clientX, y: ev.clientY, cx: cam.x, cy: cam.y };
+}
+function onMove(e) {
+  if (!downPos) return;
+  const ev = e.touches ? e.touches[0] : e;
+  const dx = ev.clientX - downPos.x, dy = ev.clientY - downPos.y;
+  moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+  if (moved > 8) {
+    e.preventDefault && e.preventDefault();
+    const k = VW / cv.getBoundingClientRect().width;
+    camTo(downPos.cx - dx * k, downPos.cy - dy * k);
+    cam.idle = 0;
+  }
+}
+function onUp(e) {
+  if (!downPos) return;
+  const ev = (e.changedTouches ? e.changedTouches[0] : e);
+  const quick = Date.now() - downT < 320 && moved < 10;
+  if (quick) {
+    const now = Date.now();
+    if (now - lastTap < 340) { homeCam(); lastTap = 0; }
+    else { lastTap = now; setTimeout(() => { if (lastTap === now) lastTap = 0; }, 360); }
+    tapAt(ev.clientX, ev.clientY);
+  }
+  downPos = null;
+}
+function homeCam() {
+  const c = townC();
+  camTo(c.x * WW - VW / 2, c.y * WH - VH * 0.66);
+}
+function tapAt(clientX, clientY) {
+  const p = viewToWorld(clientX, clientY);
+  // 缩略图导航
+  const m = miniRect();
+  if (p.sx > m.x - 4 && p.sx < m.x + m.w + 4 && p.sy > m.y - 4 && p.sy < m.y + m.h + 4) {
+    camTo(((p.sx - m.x) / m.w) * WW - VW / 2, ((p.sy - m.y) / m.h) * WH - VH / 2);
+    return;
+  }
+  // 建筑
+  for (const sl of S.slots) {
+    const sp = slotPos(sl.i);
+    if (Math.abs(p.x - sp.x) * WW < 20 && Math.abs(p.y - sp.y) * WH < 16) { openBuild(sl); return; }
+  }
+  // 练级区
+  for (const h of HUNT) {
+    const hp = huntPos(h);
+    if (Math.abs(p.x - hp.x) * WW < 46 && Math.abs(p.y - hp.y) * WH < 26) { openHunt(h); return; }
+  }
+  // 主城
+  for (const id of ['xian', 'mo', 'yao']) {
+    if (id === S.faction) continue;
+    const ep = edgePos(id);
+    if (Math.abs(p.x - ep.x) * WW < 24 && Math.abs(p.y - ep.y) * WH < 30) { openWar(id); return; }
+  }
+  // 弟子
+  let near = null, nd = 26;
+  S.disciples.forEach((d, i) => {
+    const dd = Math.hypot((p.x - d.x) * WW, (p.y - d.y) * WH);
+    if (dd < nd) { nd = dd; near = i; }
+  });
+  if (near !== null) openDisc(near);
+}
+
+/* ---------- 弹窗 ---------- */
+function modal(html) {
+  closeModal();
+  const m = document.createElement('div');
+  m.className = 'mask'; m.id = 'mask';
+  m.innerHTML = '<div class="modal">' + html + '</div>';
+  m.onclick = ev => { if (ev.target === m) closeModal(); };
+  document.body.appendChild(m);
+}
+function closeModal() { const m = document.getElementById('mask'); if (m) m.remove(); }
+window.closeModal = closeModal;
+
+function openBuild(sl) {
+  if (sl.fac) {
+    const f = FAC[sl.fac], lv = sl.lv;
+    const cost = Math.round(f.base * (lv + 1) * 0.85);
+    modal('<div class="mt">' + f.name + ' Lv' + lv + '</div>' +
+      '<div class="ms">' + f.desc + '</div>' +
+      '<div class="ms">' + facEffect(sl) + '</div>' +
+      (lv >= 5 ? '<div class="ms">已满级</div>' :
+        '<button class="mb" onclick="doBuild(' + sl.i + ',\'' + sl.fac + '\')">再升一级 · ' + cost + ' 两</button>') +
+      '<button class="mb ghost" onclick="closeModal()">关闭</button>');
+  } else {
+    const list = Object.keys(FAC).map(k => {
+      const cost = Math.round(FAC[k].base * 0.85);
+      return '<button class="mb" onclick="doBuild(' + sl.i + ',\'' + k + '\')">' + FAC[k].name + ' · ' + cost + ' 两' +
+        '<span class="sub">' + FAC[k].desc + '</span></button>';
+    }).join('');
+    modal('<div class="mt">择地营造</div><div class="ms">点地即建，可升至 Lv5。</div>' + list +
+      '<button class="mb ghost" onclick="closeModal()">关闭</button>');
+  }
+}
+function facEffect(sl) {
+  if (sl.fac === 'shi') return '弟子采买折价 ' + (sl.lv * 7) + '%（当前 Lv' + sl.lv + '）';
+  if (sl.fac === 'wu') return '修行速度系数 ' + (1.3 + sl.lv * 1.1).toFixed(1);
+  if (sl.fac === 'jing') return '每月香火约 +' + (sl.lv * 0.6).toFixed(1) + '，抬道心上限';
+  if (sl.fac === 'dan') return '疗伤提速，月产药材约 ' + (sl.lv * 0.6).toFixed(1) + ' 份';
+  if (sl.fac === 'qi') return '月出宝器约 ' + (sl.lv * 0.45).toFixed(1) + ' 件';
+  if (sl.fac === 'wall') return '城防上限 +' + (sl.lv * 40);
+  return '';
+}
+window.doBuild = function (i, k) {
+  const r = buildAt(i, k);
+  if (r !== true) toastText(r); else closeModal();
+  hud(); save();
+};
+function openHunt(hd) {
+  const mine = zoneMine(hd);
+  const able = S.disciples.filter(d => d.lv >= hd.lv && d.injured <= 0);
+  const here = S.disciples.filter(d => d.hunt === hd.id && d.st8.indexOf('hunt') === 0).length;
+  const roamers = (S.roamers || []).filter(r => r.hunt === hd.id && !r.dead).length;
+  let html = '<div class="mt">' + hd.n + ' · Lv' + hd.lv + '</div>' +
+    '<div class="ms">' + (mine ? '本城练级区' : FACTION[hd.owner].name + ' 辖下的练级区（' + FACTION[hd.owner].city + '）') + '</div>' +
+    '<div class="ms">出没 ' + hd.dn + ' · 血 ' + hd.hp + ' · 攻 ' + hd.atk + ' · 每只约 ' + hd.sil + ' 银</div>' +
+    '<div class="ms">门下够格 ' + able.length + ' 人 · 此刻在此 ' + here + ' 人</div>';
+  if (!mine) {
+    html += '<div class="ms">越境抢怪：所得银两 +50%，' + FACTION[hd.owner].name + ' 气运同步受损；区内有 ' + roamers +
+      ' 名' + FACTION[hd.owner].name + '游修，会来截杀你的人。</div>' +
+      '<button class="mb" onclick="doRaid(\'' + hd.id + '\',3)">遣 3 名弟子越境抢怪</button>' +
+      '<button class="mb" onclick="doRaid(\'' + hd.id + '\',1)">遣 1 名弟子试探</button>';
+  } else {
+    html += '<div class="ms">' + (able.length ? '够格弟子会自动来此猎妖，按在场人数分摊怪物强度。' : '尚无人够 ' + hd.lv + ' 级，先修行。') + '</div>';
+  }
+  html += '<button class="mb ghost" onclick="closeModal()">关闭</button>';
+  modal(html);
+}
+window.doRaid = function (id, n) {
+  const r = orderRaid(id, n);
+  if (r !== true) toastText(r);
+  closeModal(); hud(); save();
+};
+function openDisc(i) {
+  const d = S.disciples[i];
+  if (!d) return;
+  const f = Math.round(Fof(d)), cap = Math.round(capOf(d.path));
+  const eq = ['weapon', 'armour', 'accessory'].map(sl => d.eq[sl] ? DATA.items.find(x => x.id === d.eq[sl]).name : '空').join(' / ');
+  const stt = { hunt: '猎妖', train: '修行', shop: '采买', rest: '疗伤', idle: '闲逛' };
+  modal('<div class="mt">' + d.name + '</div>' +
+    '<div class="ms">' + d.path + ' · 资质 ' + d.apt + ' · ' + d.lv + ' 级 · ' + (d.race === '妖' ? '妖修' : '人族') +
+    (d.mo ? ' · <span style="color:#e06060">魔化</span>' : '') + '</div>' +
+    '<div class="ms">战力 ' + f + ' / 上限 ' + cap + '（' + Math.round(f / cap * 100) + '%）</div>' +
+    '<div class="ms">六维 ' + d.st.map((v, k) => ATTR[k] + Math.round(v)).join(' · ') + '</div>' +
+    '<div class="ms">佩物 ' + eq + '</div>' +
+    '<div class="ms">体能 ' + Math.round(d.hp) + '/' + d.hpMax + ' · 斩妖 ' + d.fights + ' · 当下：' + (stt[d.st8.split('_')[0]] || '闲逛') + '</div>' +
+    '<div class="ms">' + describeState(d) + '</div>' +
+    (d.raidZone ? '<button class="mb" onclick="recallDisc(' + i + ')">召回山门（撤回越境）</button>' : '') +
+    '<button class="mb ghost" onclick="closeModal()">关闭</button>');
+}
+window.recallDisc = function (i) {
+  const d = S.disciples[i];
+  if (!d) return;
+  d.raidZone = null;
+  goHome(d);
+  logLine('↩ ' + d.name + ' 受召回令，撤出越境之地');
+  closeModal(); save();
+};
+function describeState(d) {
+  const p = [];
+  if (rawF(d) / capOf(d.path) > 0.9) p.push('力焰将越界，恐有魔化之虞');
+  if (d.injured > 0) p.push('伤重休养中');
+  if (d.lv < 5) p.push('只够走山道');
+  return p.length ? p.join('；') : '循规而行';
+}
+window.openDisc = openDisc;
+function openRoster() {
+  const rows = S.disciples.map((d, i) =>
+    '<button class="mb" onclick="openDisc(' + i + ')">' + d.name + ' · ' + d.path + ' ' + d.lv + '级' +
+    (d.mo ? ' · 魔化' : '') + '<span class="sub">战力 ' + Math.round(Fof(d)) + ' · ' + (d.st8.split('_')[0] === 'hunt' ? '猎妖中' : d.st8.split('_')[0] === 'train' ? '修行中' : d.st8.split('_')[0] === 'shop' ? '采买中' : '闲逛') + '</span></button>'
+  ).join('');
+  modal('<div class="mt">门人 ' + S.disciples.length + '/14</div>' + rows +
+    '<button class="mb" onclick="doRecruit()">招募（' + (S.faction === 'yao' ? 280 : 400) + ' 两）</button>' +
+    '<button class="mb ghost" onclick="closeModal()">关闭</button>');
+}
+window.doRecruit = function () { const r = recruit(); if (r !== true) toastText(r); closeModal(); hud(); save(); };
+function openWar(force) {
+  const targets = force ? [force] : ['xian', 'mo', 'yao'].filter(k => k !== S.faction && S.cities[k].owner !== 'you');
+  if (!targets.length) return modal('<div class="mt">三城已归我</div><button class="mb ghost" onclick="closeModal()">关闭</button>');
+  const rows = targets.map(k => {
+    const c = S.cities[k];
+    return '<button class="mb" onclick="doWar(\'' + k + '\')">伐 ' + FACTION[k].name + ' · ' + FACTION[k].city +
+      '<span class="sub">城防 ' + Math.round(c.hp) + '/' + c.hpMax + ' · 兵 ' + Math.round(c.army) + ' · ' + CITY_LEVEL[Math.min(5, c.bldg - 1)] + '</span></button>';
+  }).join('');
+  modal('<div class="mt">兴兵</div><div class="ms">军资 260 两。集结起兵本城守备立减 15%，第三城当场侦知、立刻发兵抄你本营——不是回合制。</div>' +
+    rows + '<button class="mb ghost" onclick="closeModal()">按兵不动</button>');
+}
+window.doWar = function (k) { const r = dispatch(k); if (r !== true) toastText(r); closeModal(); hud(); save(); };
+function openLog() {
+  modal('<div class="mt">行止录</div>' + S.log.slice(0, 16).map(t => '<div class="ms">' + t + '</div>').join('') +
+    '<button class="mb ghost" onclick="closeModal()">关闭</button>');
+}
+window.openLog = openLog;
+function openMenu() {
+  modal('<div class="mt">卷宗 · v' + APP_VER + '</div>' +
+    '<div class="ms">门人 ' + S.disciples.length + ' · 后备池 凡人' + S.pools.fanren + ' 妖兽' + S.pools.yaoshou + ' 深渊' + S.pools.shenyuan + '</div>' +
+    '<div class="ms">斩妖 ' + S.kills + ' · 越境抢怪 ' + (S.raidKills || 0) + ' · 阵斩敌修 ' + (S.pkWin || 0) + ' · 折损 ' + (S.pkLoss || 0) + '</div>' +
+    '<div class="ms">功德 ' + S.merit + ' · 道心 ' + dOf() + ' · 上限 ' + LN().toFixed(1) + ' 级</div>' +
+    '<div class="ms">三城：' + ['xian', 'mo', 'yao'].map(k => FACTION[k].name + ' ' + Math.round(S.cities[k].hp) + '/' + Math.round(S.cities[k].hpMax) + (S.cities[k].owner === 'you' ? '(我)' : '')).join(' · ') + '</div>' +
+    '<div class="ms" style="color:#b9a583">人口失衡即触发异化流转与雷劫：人众者修士流散、渡劫殒命；人寡者自后备池补员。</div>' +
+    '<button class="mb" onclick="doUpdate()">检查更新</button>' +
+    '<button class="mb" onclick="doSave()">立即存档</button>' +
+    '<button class="mb" onclick="doHome()">地图归位</button>' +
+    '<button class="mb" onclick="doReset()">重开一局</button>' +
+    '<button class="mb ghost" onclick="closeModal()">关闭</button>');
+}
+
+/* ---------- 游戏内更新：查源 → 下载 → 拉起安装 ---------- */
+function verNum(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
+window.__upd = null;
+window.doUpdate = function () {
+  window.__upd = null;
+  modal('<div class="mt">检查更新</div>' +
+    '<div class="ms">当前版本 v' + APP_VER + '</div>' +
+    '<div class="ms" id="updbox">正在连接更新源…</div>' +
+    '<button class="mb" id="updbtn" style="display:none" onclick="doDownload()">下载并安装</button>' +
+    '<button class="mb ghost" onclick="openUrl(DL_PAGE)">手动打开下载页</button>' +
+    '<button class="mb ghost" onclick="closeModal()">关闭</button>');
+  const nat = window.AndroidBridge;
+  if (nat && nat.httpGet) {
+    let txt = '';
+    try { txt = nat.httpGet(VER_URLS[0]) || ''; } catch (e) { txt = ''; }
+    if (!txt) { try { txt = nat.httpGet(VER_URLS[1]) || ''; } catch (e) { txt = ''; } }
+    updResult(txt);
+    return;
+  }
+  // 浏览器环境：先 jsDelivr，再走 raw
+  const tryFetch = (i) => {
+    if (i >= VER_URLS.length) { updResult(''); return; }
+    fetch(VER_URLS[i], { cache: 'no-store' }).then(r => r.text()).then(t => updResult(t))
+      .catch(() => tryFetch(i + 1));
+  };
+  tryFetch(0);
+};
+function updResult(txt) {
+  const box = document.getElementById('updbox');
+  if (!box) return;
+  let info = null;
+  try { info = JSON.parse(txt); } catch (e) { info = null; }
+  if (!info || !info.version) {
+    box.innerHTML = '连不上更新源（可能无网络或源被拦）。可手动打开下载页。';
+    return;
+  }
+  window.__upd = info;
+  const nv = verNum(info.version), cur = verNum(APP_VER);
+  if (nv <= cur) { box.innerHTML = '已是最新：v' + APP_VER + '（源上亦为 v' + info.version + '）'; return; }
+  box.innerHTML = '发现新版本 <b style="color:#e8c87a">v' + info.version + '</b>' +
+    (info.mode ? '（' + info.mode + '）' : '') +
+    (info.size_kb ? ' · ' + info.size_kb + ' KB' : '') +
+    (info.notes ? '<br>' + String(info.notes).split('|').join('<br>') : '');
+  const b = document.getElementById('updbtn');
+  if (b) { b.style.display = 'block'; b.textContent = '下载并安装 v' + info.version; }
+}
+window.doDownload = function () {
+  const info = window.__upd;
+  if (!info || !info.apk_url) { toastText('缺少下载地址'); return; }
+  const nat = window.AndroidBridge;
+  if (nat && nat.downloadApk) {
+    nat.downloadApk(info.apk_url, info.apk_name || ('sanjie-v' + info.version + '.apk'));
+    modal('<div class="mt">正在下载</div><div class="ms">已交给系统下载器，完成后会自动弹出安装。若没弹，请到通知栏点安装包。</div>' +
+      '<button class="mb ghost" onclick="closeModal()">知道了</button>');
+    save(); return;
+  }
+  openUrl(info.apk_url);
+};
+window.openUrl = function (u) {
+  const nat = window.AndroidBridge;
+  if (nat && nat.openUrl) { nat.openUrl(u); return; }
+  window.open(u, '_blank');
+};
+window.doUpdate = window.doUpdate;
+window.doSave = function () { save(); toastText('已存档'); closeModal(); };
+window.doHome = function () { homeCam(); closeModal(); };
+window.doReset = function () { localStorage.removeItem('sanJie_v3'); S = null; location.reload(); };
+function toastText(t) { if (typeof t === 'string' && t) logLine(t); }
+window.toastText = toastText;
+
+/* ---------- 启动 ---------- */
+function boot() {
+  const auto = (location.hash || '').replace('#', '');
+  const s = load();
+  if (s && s.disciples && s.cities) {
+    S = s;
+    if (!S.slots || !S.slots.length) { S.slots = []; for (let i = 0; i < 6; i++) S.slots.push({ i, fac: null, lv: 0 }); }
+    if (!S.monsters) S.monsters = [];
+    if (!S.units) S.units = [];
+    if (!S.fx) S.fx = [];
+    if (!S.roamers || !S.roamers.length) { try { initRoamers(); } catch (e) {} }
+    if (!S.raidKills) S.raidKills = 0;
+    showGame();
+  } else {
+    const parts = auto.split(',');
+    if (parts[0] === 'xian' || parts[0] === 'mo' || parts[0] === 'yao') {
+      newGame(parts[0]); showGame();
+      if (parts.indexOf('built') >= 0) {
+        S.silver = 3000;
+        buildAt(0, 'dan'); buildAt(1, 'shi'); buildAt(2, 'wu'); buildAt(3, 'qi');
+        for (let i = 0; i < 2600; i++) tickLogic(0.05);
+        draw(); hud();
+      } else if (parts.indexOf('fast') >= 0) {
+        for (let i = 0; i < 2600; i++) tickLogic(0.05);
+        draw(); hud();
+      }
+      const at = parts.find(p => p.indexOf('at') === 0 && p.indexOf('=') > 0);
+      if (at) {
+        const xy = at.split('=')[1].split('_').map(Number);
+        if (xy.length === 2 && isFinite(xy[0]) && isFinite(xy[1])) camTo(xy[0] * WW - VW / 2, xy[1] * WH - VH / 2);
+      }
+      return;
+    }
+    pickFaction();
+  }
+}
+function showGame() {
+  document.getElementById('app').innerHTML = '';
+  document.getElementById('hud').style.display = 'block';
+  document.getElementById('bar').style.display = 'flex';
+  document.getElementById('cv').style.display = 'block';
+  initView(); hud(); setInterval(hud, 400); setInterval(save, 8000);
+}
+function pickFaction() {
+  const cards = ['xian', 'mo', 'yao'].map(k =>
+    '<button class="pk" onclick="startGame(\'' + k + '\')">' +
+    '<span class="pt" style="color:' + FACTION[k].color + '">' + FACTION[k].name + ' · ' + FACTION[k].city + '</span>' +
+    '<span class="ps">' + FACTION[k].desc + '</span></button>').join('');
+  document.getElementById('app').innerHTML =
+    '<div class="intro"><div class="it">三界争衡</div>' +
+    '<div class="is">你择一城而据，另两城由程序自行营造、募兵、宣战。<br>' +
+    '弟子会自己出城猎妖、进坊市采买、在演武场修行。拖动地图去看，双击归位。</div>' +
+    cards + '</div>';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('bar').style.display = 'none';
+  document.getElementById('cv').style.display = 'none';
+}
+window.startGame = function (k) { newGame(k); showGame(); };
+boot();
+
+
+
+
+
+
+
+</script>
+<pre id="dbg" style="position:fixed;left:0;top:0;z-index:99;color:#f66;font-size:9px;white-space:pre-wrap;pointer-events:none"></pre>
+</body>
+</html>
+
