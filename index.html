@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>三界争衡 v1.5.2 · 下载</title>
+<title>三界争衡 v1.5.3 · 下载</title>
 <style>
   :root{--gold:#e8c87a;--jade:#7fb98a;--line:#2a241d;}
   *{box-sizing:border-box}
@@ -34,17 +34,26 @@
   <div class="sub">仙 · 魔 · 妖　三城沙盒沙盘 · 像素大地图</div>
 
   <div class="card">
-    <div class="row"><span>版本</span><b>v1.5.2 · 检查更新不卡了</b></div>
+    <div class="row"><span>版本</span><b>v1.5.3 · 兴兵修好了</b></div>
     <div class="row"><span>包名</span><b>com.xiaoyao.sanjie</b></div>
-    <div class="row"><span>大小</span><b>600 KB</b></div>
+    <div class="row"><span>大小</span><b>605 KB</b></div>
     <div class="row"><span>适配</span><b>Android 7.0 以上</b></div>
     <div class="row"><span>签名</span><b>CN=Xiaoyao（自签，非商店版）</b></div>
   </div>
 
   <a class="btn" href="https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk">下 载 安 装 包</a>
-  <a class="ghost" href="https://aka.doubaocdn.com/s/UDfDNKAMMu">先网页试玩（不用装）</a>
+  <a class="ghost" href="https://aka.doubaocdn.com/s/GdjCWTWgU2">先网页试玩（不用装）</a>
 
-  <h2>这一版：检查更新不再卡死</h2>
+  <h2>这一版：兴兵点开就能用</h2>
+  <ul>
+    <li>症状：底部「兴兵」一按就弹红字 <b>TypeError: Cannot read properties of undefined (reading 'name')</b>，面板根本不出来。</li>
+    <li>根因：按钮直接把 onclick 指向 openWar，浏览器会把点击事件当第一个参数传进来，代码却把它当成城名去查 <b>FACTION[k].name</b>，查不到就抛错。v1.5.x 给 openWar 加了「指定某城」参数才暴露出来。</li>
+    <li>改法：按钮改成无参调用；openWar 内部只认合法城名，事件对象与越界参数一律忽略。</li>
+    <li>顺带兜底：城池等级越界、旧档缺 hpMax 不再输出 undefined 或抛错。</li>
+    <li>兴兵数值沿用 v1.4.1：我师 = 门人战力×1.4 ＋ 城兵×0.9 ＋ 门阶×15；攻不下撞塌城防，守势随之塌，开局三撞可破血渊城。</li>
+  </ul>
+
+  <h2>上一版：检查更新不再卡死</h2>
   <ul>
     <li>原先「检查更新」是在主线程同步发 HTTP，三个源各 8 秒连接 + 8 秒读，最坏要等 24 秒，界面全程冻住，看着就是卡死。</li>
     <li>现在改成后台线程取清单、回主线程回调：<b>面板照常能点、随时能关窗</b>；每个源 9 秒超时，超时自动换下一源。</li>
@@ -79,7 +88,7 @@
 
   <h2>校验</h2>
   <div class="card">
-    <div class="row"><span>SHA-256</span><code>17169922a487933a2da4efaebaeb56ccc0528bd582361fe6496737476948795c</code></div>
+    <div class="row"><span>SHA-256</span><code>c13f529d69443b5a85a810159109c246c2c84328290c91d306cfa24ed3e9f664</code></div>
   </div>
   <div class="tip">更新清单：<code>raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json</code></div>
 </div>

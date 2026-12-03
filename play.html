@@ -148,7 +148,7 @@ const huntsOf = f => HUNT.filter(h => h.owner === f);
 /* 练级区归属随主城归属：夺下某城，其五区即归我 */
 const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
 /* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
-const APP_VER = '1.5.2';
+const APP_VER = '1.5.3';
 const VER_URLS = [
   'https://api.github.com/repos/wenyu12345/sanjie-release/contents/version.json?ref=main',
   'https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
@@ -1367,7 +1367,7 @@ function initView() {
   document.getElementById('speed').onclick = () => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; save(); hud(); };
   document.getElementById('pause').onclick = () => { S.paused = !S.paused; hud(); };
   document.getElementById('roster').onclick = openRoster;
-  document.getElementById('war').onclick = openWar;
+  document.getElementById('war').onclick = () => openWar();
   document.getElementById('menu').onclick = openMenu;
   document.getElementById('log').onclick = openLog;
   requestAnimationFrame(loop);
@@ -2394,14 +2394,17 @@ function openRoster() {
 }
 window.doRecruit = function () { const r = recruit(); if (r !== true) toastText(r); closeModal(); hud(); save(); };
 function openWar(force) {
-  const targets = force ? [force] : ['xian', 'mo', 'yao'].filter(k => k !== S.faction && S.cities[k].owner !== 'you');
+  /* 按钮 onclick 会把 MouseEvent 当参数传进来，只认城名 */
+  if (typeof force !== 'string' || !S.cities[force] || !FACTION[force]) force = null;
+  const targets = (force ? [force] : ['xian', 'mo', 'yao'].filter(k => k !== S.faction && S.cities[k] && S.cities[k].owner !== 'you'));
   if (!targets.length) return modal('<div class="mt">三城已归我</div><button class="mb ghost" onclick="closeModal()">关闭</button>');
   const pw = marchPower();
   const rows = targets.map(k => {
     const c = S.cities[k];
+    const lvIdx = Math.min(5, Math.max(0, (c.bldg || 1) - 1));
     return '<button class="mb" onclick="doWar(\'' + k + '\')">伐 ' + FACTION[k].name + ' · ' + FACTION[k].city +
-      '<span class="sub">守势 ' + cityGuard(k) + ' · 城防 ' + Math.round(c.hp) + '/' + c.hpMax + ' · 兵 ' + Math.round(c.army) +
-      ' · ' + CITY_LEVEL[Math.min(5, c.bldg - 1)] + (pw > cityGuard(k) ? ' · 可下' : ' · 势弱') + '</span></button>';
+      '<span class="sub">守势 ' + cityGuard(k) + ' · 城防 ' + Math.round(c.hp) + '/' + Math.round(c.hpMax || c.hp) + ' · 兵 ' + Math.round(c.army) +
+      ' · ' + (CITY_LEVEL[lvIdx] || CITY_LEVEL[0]) + (pw > cityGuard(k) ? ' · 可下' : ' · 势弱') + '</span></button>';
   }).join('');
   modal('<div class="mt">兴兵</div><div class="ms">我军可集 <b>' + pw + '</b> 众（门人战力 ×1.4 + 城兵 ×0.9 + 门阶 ×15）。军资 260 两，起兵后本城守备变薄，第三城若侦知会立刻发兵抄你本营。</div>' +
     '<div class="ms" style="color:#b9a583">攻不下不白跑：撞塌一段城防，守势随之塌，多撞两回即可破城。</div>' +
