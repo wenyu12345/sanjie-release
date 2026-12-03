@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>三界争衡 v1.5.1 · 下载</title>
+<title>三界争衡 v1.5.2 · 下载</title>
 <style>
   :root{--gold:#e8c87a;--jade:#7fb98a;--line:#2a241d;}
   *{box-sizing:border-box}
@@ -34,7 +34,7 @@
   <div class="sub">仙 · 魔 · 妖　三城沙盒沙盘 · 像素大地图</div>
 
   <div class="card">
-    <div class="row"><span>版本</span><b>v1.5.1 · 检查更新不卡了</b></div>
+    <div class="row"><span>版本</span><b>v1.5.2 · 检查更新不卡了</b></div>
     <div class="row"><span>包名</span><b>com.xiaoyao.sanjie</b></div>
     <div class="row"><span>大小</span><b>600 KB</b></div>
     <div class="row"><span>适配</span><b>Android 7.0 以上</b></div>
@@ -42,13 +42,14 @@
   </div>
 
   <a class="btn" href="https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk">下 载 安 装 包</a>
-  <a class="ghost" href="https://aka.doubaocdn.com/s/DJESfCpMFQ">先网页试玩（不用装）</a>
+  <a class="ghost" href="https://aka.doubaocdn.com/s/UDfDNKAMMu">先网页试玩（不用装）</a>
 
   <h2>这一版：检查更新不再卡死</h2>
   <ul>
     <li>原先「检查更新」是在主线程同步发 HTTP，三个源各 8 秒连接 + 8 秒读，最坏要等 24 秒，界面全程冻住，看着就是卡死。</li>
     <li>现在改成后台线程取清单、回主线程回调：<b>面板照常能点、随时能关窗</b>；每个源 9 秒超时，超时自动换下一源。</li>
     <li>面板会写「正在连接更新源（界面不会卡，等几秒就好）」「第 N 个源没回，继续换源」；失败给「连不上更新源」，不再白屏。</li>
+    <li>清单第一源改走 GitHub Contents API，直取仓库清单，不吃 CDN 的 5 分钟旧缓存——以前刚发版就点检查，常被告知「已是最新」；API 的 base64 外壳在本地解成 UTF-8，中文不乱码。</li>
     <li>关掉面板即停掉在途查询，不会关窗后又弹出结果。</li>
   </ul>
 
@@ -78,7 +79,7 @@
 
   <h2>校验</h2>
   <div class="card">
-    <div class="row"><span>SHA-256</span><code>8fe47378acf274a813d845bcd727509b2a5705fd8dca623da91fcf501bbcc356</code></div>
+    <div class="row"><span>SHA-256</span><code>17169922a487933a2da4efaebaeb56ccc0528bd582361fe6496737476948795c</code></div>
   </div>
   <div class="tip">更新清单：<code>raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json</code></div>
 </div>

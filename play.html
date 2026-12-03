@@ -148,11 +148,12 @@ const huntsOf = f => HUNT.filter(h => h.owner === f);
 /* 练级区归属随主城归属：夺下某城，其五区即归我 */
 const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
 /* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
-const APP_VER = '1.5.1';
+const APP_VER = '1.5.2';
 const VER_URLS = [
+  'https://api.github.com/repos/wenyu12345/sanjie-release/contents/version.json?ref=main',
   'https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
   'https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
-  'https://cdn.jsdelivr.net/gh/wenyu12345/sanjie-release@main/version.json'
+  'https://github.com/wenyu12345/sanjie-release/raw/main/version.json'
 ];
 const DL_PAGE = 'https://github.com/wenyu12345/sanjie-release/releases/latest';
 const POOLS = { fanren: '凡人', yaoshou: '妖兽', shenyuan: '深渊' };
@@ -2516,6 +2517,23 @@ window.doUpdate = function () {
     '<button class="mb ghost" id="updclose" onclick="closeModal()">关闭</button>');
   updTry(0);
 };
+/* 取回的可能是 GitHub Contents API 的 base64 外壳，拆成真正的清单文本 */
+function updDecode(txt) {
+  if (!txt) return '';
+  let o = null;
+  try { o = JSON.parse(txt); } catch (e) { return ''; }
+  if (o && o.version) return txt;
+  if (o && o.encoding === 'base64' && o.content) {
+    try {
+      const raw = atob(String(o.content).replace(/\s/g, ''));
+      const u8 = new Uint8Array(raw.length);
+      for (let k = 0; k < raw.length; k++) u8[k] = raw.charCodeAt(k);
+      const s = new TextDecoder('utf-8').decode(u8);
+      return (s && s.indexOf('"version"') >= 0) ? s : '';
+    } catch (e) { return ''; }
+  }
+  return '';
+}
 /* 逐源回退；原生桥走异步线程，浏览器走 fetch，均带 9 秒超时，绝不冻界面 */
 function updTry(i) {
   if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
@@ -2523,13 +2541,16 @@ function updTry(i) {
   const box = document.getElementById('updbox');
   if (box && i > 0) box.innerHTML = '第 ' + (i + 1) + ' 个源也没回，继续换源…';
   const nat = window.AndroidBridge;
+  const ok = t => {
+    const g = updDecode(t);
+    if (g) updResult(g); else updTry(i + 1);
+  };
   const fail = () => { window.__updCb = null; updTry(i + 1); };
   if (nat && nat.httpGetAsync) {
     window.__updCb = function (txt) {
       if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
       window.__updCb = null;
-      if (txt && txt.indexOf('"version"') >= 0) updResult(txt);
-      else updTry(i + 1);
+      ok(txt);
     };
     window.__updTimer = setTimeout(fail, 9000);
     try { nat.httpGetAsync(VER_URLS[i], '__updCb'); } catch (e) { fail(); }
@@ -2538,15 +2559,13 @@ function updTry(i) {
   if (nat && nat.httpGet) {            // 老壳兜底：同步拉，但仍限一个源
     let txt = '';
     try { txt = nat.httpGet(VER_URLS[i]) || ''; } catch (e) { txt = ''; }
-    if (txt && txt.indexOf('"version"') >= 0) updResult(txt);
-    else updTry(i + 1);
+    ok(txt);
     return;
   }
   window.__updTimer = setTimeout(fail, 9000);
   fetch(VER_URLS[i], { cache: 'no-store' }).then(r => r.text()).then(t => {
     if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
-    if (t && t.indexOf('"version"') >= 0) updResult(t);
-    else updTry(i + 1);
+    ok(t);
   }).catch(() => fail());
 }
 function updResult(txt) {
