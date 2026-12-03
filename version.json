@@ -1,0 +1,17 @@
+{
+  "app": "三界争衡",
+  "package": "com.xiaoyao.sanjie",
+  "version": "1.3.0",
+  "version_code": 5,
+  "mode": "AI 自建城 · 城等 · 特产 · 设施",
+  "size_kb": 596,
+  "sha256": "dc6ebdbf2d08027ed73eb79cab4d7e1aeaa3a9566827e54d84963bb51011a0f5",
+  "published": "2026-12-04",
+  "notes": "三城设施由城主自己推进：AI 每月营造一处，府库丰时赶第二处，设施总量每满 3 级抬一档城等（山寨→小镇→城池→重镇→雄城→王城）|每城各产一样特产：仙庭云露、魔渊血魄、妖荒妖丹，可在城情里整批售出，破城即掠其府库与特产|设施图纸扩到七种，新增城外特产坊（灵田/血池/妖冢）|点自家大殿或他城看城情：等级、特产存量、逐项设施效果与产出|顺带修了旧版设施台账从没记账、坊市演武场丹房藏经阁全不生效的老毛病",
+  "apk_url": "https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/sanjie-1.3.0-dc6ebdbf.apk",
+  "apk_url_backup": "https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk",
+  "apk_name": "sanjie.apk",
+  "download_page": "https://aka.doubaocdn.com/s/VTN0UVb146",
+  "web_play": "https://aka.doubaocdn.com/s/pnJuyDNRAK",
+  "repo": "https://github.com/wenyu12345/sanjie-release"
+}
