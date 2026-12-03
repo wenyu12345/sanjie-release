@@ -148,7 +148,7 @@ const huntsOf = f => HUNT.filter(h => h.owner === f);
 /* 练级区归属随主城归属：夺下某城，其五区即归我 */
 const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
 /* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
-const APP_VER = '1.5.0';
+const APP_VER = '1.5.1';
 const VER_URLS = [
   'https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
   'https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
@@ -2270,7 +2270,12 @@ function modal(html) {
   m.onclick = ev => { if (ev.target === m) closeModal(); };
   document.body.appendChild(m);
 }
-function closeModal() { const m = document.getElementById('mask'); if (m) m.remove(); }
+function closeModal() {
+  const m = document.getElementById('mask'); if (m) m.remove();
+  // 关窗即停掉在途的更新查询，别让回调往已关闭的面板上写
+  if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
+  window.__updCb = null;
+}
 window.closeModal = closeModal;
 
 function openBuild(sl) {
@@ -2503,28 +2508,47 @@ function verNum(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^
 window.__upd = null;
 window.doUpdate = function () {
   window.__upd = null;
+  window.__updCb = null;
+  if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
   modal('<div class="mt">检查更新</div>' +
     '<div class="ms">当前版本 v' + APP_VER + '</div>' +
-    '<div class="ms" id="updbox">正在连接更新源…</div>' +
+    '<div class="ms" id="updbox">正在连接更新源…（界面不会卡，等几秒就好）</div>' +
     '<button class="mb ghost" id="updclose" onclick="closeModal()">关闭</button>');
+  updTry(0);
+};
+/* 逐源回退；原生桥走异步线程，浏览器走 fetch，均带 9 秒超时，绝不冻界面 */
+function updTry(i) {
+  if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
+  if (i >= VER_URLS.length) { window.__updCb = null; updResult(''); return; }
+  const box = document.getElementById('updbox');
+  if (box && i > 0) box.innerHTML = '第 ' + (i + 1) + ' 个源也没回，继续换源…';
   const nat = window.AndroidBridge;
-  if (nat && nat.httpGet) {
-    let txt = '';
-    for (const u of VER_URLS) {
-      try { txt = nat.httpGet(u) || ''; } catch (e) { txt = ''; }
-      if (txt && txt.indexOf('"version"') >= 0) break;
-    }
-    updResult(txt);
+  const fail = () => { window.__updCb = null; updTry(i + 1); };
+  if (nat && nat.httpGetAsync) {
+    window.__updCb = function (txt) {
+      if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
+      window.__updCb = null;
+      if (txt && txt.indexOf('"version"') >= 0) updResult(txt);
+      else updTry(i + 1);
+    };
+    window.__updTimer = setTimeout(fail, 9000);
+    try { nat.httpGetAsync(VER_URLS[i], '__updCb'); } catch (e) { fail(); }
     return;
   }
-  // 浏览器环境：逐源回退
-  const tryFetch = (i) => {
-    if (i >= VER_URLS.length) { updResult(''); return; }
-    fetch(VER_URLS[i], { cache: 'no-store' }).then(r => r.text()).then(t => updResult(t))
-      .catch(() => tryFetch(i + 1));
-  };
-  tryFetch(0);
-};
+  if (nat && nat.httpGet) {            // 老壳兜底：同步拉，但仍限一个源
+    let txt = '';
+    try { txt = nat.httpGet(VER_URLS[i]) || ''; } catch (e) { txt = ''; }
+    if (txt && txt.indexOf('"version"') >= 0) updResult(txt);
+    else updTry(i + 1);
+    return;
+  }
+  window.__updTimer = setTimeout(fail, 9000);
+  fetch(VER_URLS[i], { cache: 'no-store' }).then(r => r.text()).then(t => {
+    if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
+    if (t && t.indexOf('"version"') >= 0) updResult(t);
+    else updTry(i + 1);
+  }).catch(() => fail());
+}
 function updResult(txt) {
   const box = document.getElementById('updbox');
   if (!box) return;
@@ -2622,6 +2646,7 @@ function boot() {
       }
       if (parts.indexOf('war') >= 0) openWar();
       if (parts.indexOf('store') >= 0 && parts.indexOf('kit') < 0) openStore();
+      if (parts.indexOf('upd') >= 0) doUpdate();
       if (at) {
         const xy = at.split('=')[1].split('_').map(Number);
         if (xy.length === 2 && isFinite(xy[0]) && isFinite(xy[1])) camTo(xy[0] * WW - VW / 2, xy[1] * WH - VH / 2);

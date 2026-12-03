@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>三界争衡 v1.5.0 · 下载</title>
+<title>三界争衡 v1.5.1 · 下载</title>
 <style>
   :root{--gold:#e8c87a;--jade:#7fb98a;--line:#2a241d;}
   *{box-sizing:border-box}
@@ -34,7 +34,7 @@
   <div class="sub">仙 · 魔 · 妖　三城沙盒沙盘 · 像素大地图</div>
 
   <div class="card">
-    <div class="row"><span>版本</span><b>v1.5.0 · 十二道丹方全开</b></div>
+    <div class="row"><span>版本</span><b>v1.5.1 · 检查更新不卡了</b></div>
     <div class="row"><span>包名</span><b>com.xiaoyao.sanjie</b></div>
     <div class="row"><span>大小</span><b>600 KB</b></div>
     <div class="row"><span>适配</span><b>Android 7.0 以上</b></div>
@@ -42,9 +42,17 @@
   </div>
 
   <a class="btn" href="https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk">下 载 安 装 包</a>
-  <a class="ghost" href="https://aka.doubaocdn.com/s/uxknBAKdVj">先网页试玩（不用装）</a>
+  <a class="ghost" href="https://aka.doubaocdn.com/s/DJESfCpMFQ">先网页试玩（不用装）</a>
 
-  <h2>这一版：丹方表补完了</h2>
+  <h2>这一版：检查更新不再卡死</h2>
+  <ul>
+    <li>原先「检查更新」是在主线程同步发 HTTP，三个源各 8 秒连接 + 8 秒读，最坏要等 24 秒，界面全程冻住，看着就是卡死。</li>
+    <li>现在改成后台线程取清单、回主线程回调：<b>面板照常能点、随时能关窗</b>；每个源 9 秒超时，超时自动换下一源。</li>
+    <li>面板会写「正在连接更新源（界面不会卡，等几秒就好）」「第 N 个源没回，继续换源」；失败给「连不上更新源」，不再白屏。</li>
+    <li>关掉面板即停掉在途查询，不会关窗后又弹出结果。</li>
+  </ul>
+
+  <h2>上一版：丹方表补完了</h2>
   <ul>
     <li>原来丹方 12 道里只有 6 道有产物，剩下六道（定魂丹、狂血丹、解执丹、换骨丹、洗尘丹、聚灵散）只在表里挂着名，丹房炼不出东西。现在产物补齐为 P07–P12，<b>十二道全部能开炉</b>。</li>
     <li>六道新丹各有各的用，不是换个名字的回气丹：</li>
@@ -70,7 +78,7 @@
 
   <h2>校验</h2>
   <div class="card">
-    <div class="row"><span>SHA-256</span><code>4c2b64d1c7187e980a5e388d6b9047250389935134353dedd171870ae3403f9e</code></div>
+    <div class="row"><span>SHA-256</span><code>8fe47378acf274a813d845bcd727509b2a5705fd8dca623da91fcf501bbcc356</code></div>
   </div>
   <div class="tip">更新清单：<code>raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json</code></div>
 </div>
