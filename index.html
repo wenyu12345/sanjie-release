@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>三界争衡 v1.5.4 · 下载</title>
+<title>三界争衡 v1.5.5 · 下载</title>
 <style>
   :root{--gold:#e8c87a;--jade:#7fb98a;--line:#2a241d;}
   *{box-sizing:border-box}
@@ -34,7 +34,7 @@
   <div class="sub">仙 · 魔 · 妖　三城沙盒沙盘 · 像素大地图</div>
 
   <div class="card">
-    <div class="row"><span>版本</span><b>v1.5.4 · 更新真能查到了</b></div>
+    <div class="row"><span>版本</span><b>v1.5.5 · 营造不再误点</b></div>
     <div class="row"><span>包名</span><b>com.xiaoyao.sanjie</b></div>
     <div class="row"><span>大小</span><b>605 KB</b></div>
     <div class="row"><span>适配</span><b>Android 7.0 以上</b></div>
@@ -42,9 +42,17 @@
   </div>
 
   <a class="btn" href="https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk">下 载 安 装 包</a>
-  <a class="ghost" href="https://aka.doubaocdn.com/s/n4LrcVUVex">先网页试玩（不用装）</a>
+  <a class="ghost" href="https://aka.doubaocdn.com/s/YngxIHjQy9">先网页试玩（不用装）</a>
 
-  <h2>这一版：检查更新终于认得出新版本</h2>
+  <h2>这一版：点「+」营造不再自己乱建，升级也点得动</h2>
+  <ul>
+    <li>症状：想在空地营造，点一下「+」，多半自己就成了<b>坊市</b>；再点已建成的设施想升级，又像没反应。</li>
+    <li>根因：手指抬起（touchend）之后，WebView 还会补发一次 click。这一下正好落在刚弹出的面板上——七选一里通常砸中第三格坊市；所以你没选就建好了。</li>
+    <li>升级面板更糟：里面第一个按钮就在手指原处，那一下常常直接点掉「关闭」，看着就是「点了没反应、不升级」。</li>
+    <li>改法：在 touchend 里拦住默认行为，不让它补发 click；面板弹出后 420 毫秒内也吞掉一切点击，防止误触。</li>
+  </ul>
+
+  <h2>上一版：检查更新终于认得出新版本</h2>
   <ul>
     <li>症状：游戏里点「检查更新」，永远是「已是最新」，哪怕服务器上已经发了新版。</li>
     <li>根因：版本比较写的是 <b>parseFloat("1.5.2")</b>，结果只有 <b>1.5</b>——1.5.2 和 1.5.3 都算 1.5，被判成同一版，于是直接回「已是最新」。所以 1.5.x 之间从没自动更新成功过，每次都得手动装。</li>
@@ -98,7 +106,7 @@
 
   <h2>校验</h2>
   <div class="card">
-    <div class="row"><span>SHA-256</span><code>28917eb7e55afcca939b8bd61e16809abff894157564ac06452378b88ec87b93</code></div>
+    <div class="row"><span>SHA-256</span><code>0b93fbd62eb1bb9aea927c392311341428f97e6ad420dabf4aa8896e82ef5da0</code></div>
   </div>
   <div class="tip">更新清单：<code>raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json</code></div>
 </div>

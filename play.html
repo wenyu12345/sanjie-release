@@ -148,7 +148,7 @@ const huntsOf = f => HUNT.filter(h => h.owner === f);
 /* 练级区归属随主城归属：夺下某城，其五区即归我 */
 const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
 /* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
-const APP_VER = '1.5.4';
+const APP_VER = '1.5.5';
 const VER_URLS = [
   'https://api.github.com/repos/wenyu12345/sanjie-release/contents/version.json?ref=main',
   'https://api.github.com/repos/wenyu12345/sanjie-release/releases/latest',
@@ -1361,7 +1361,7 @@ function initView() {
   window.addEventListener('resize', resize);
   cv.addEventListener('touchstart', onDown, { passive: false });
   cv.addEventListener('touchmove', onMove, { passive: false });
-  cv.addEventListener('touchend', onUp);
+  cv.addEventListener('touchend', onUp, { passive: false });
   cv.addEventListener('mousedown', onDown);
   cv.addEventListener('mousemove', onMove);
   cv.addEventListener('mouseup', onUp);
@@ -2216,6 +2216,7 @@ function onUp(e) {
   const ev = (e.changedTouches ? e.changedTouches[0] : e);
   const quick = Date.now() - downT < 320 && moved < 10;
   if (quick) {
+    e.preventDefault && e.preventDefault();      // 拦住浏览器随后补发的“幽灵 click”，否则会点穿到刚弹出的面板按钮上
     const now = Date.now();
     if (now - lastTap < 340) { homeCam(); lastTap = 0; }
     else { lastTap = now; setTimeout(() => { if (lastTap === now) lastTap = 0; }, 360); }
@@ -2270,6 +2271,11 @@ function modal(html) {
   m.className = 'mask'; m.id = 'mask';
   m.innerHTML = '<div class="modal">' + html + '</div>';
   m.onclick = ev => { if (ev.target === m) closeModal(); };
+  /* 面板刚弹出来的 420ms 内吞掉一切 click：防止手指那一下的幽灵 click 直接点到第一/第二个按钮 */
+  m.addEventListener('click', ev => {
+    if (Date.now() - m.__openT < 420) { ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+  m.__openT = Date.now();
   document.body.appendChild(m);
 }
 function closeModal() {
