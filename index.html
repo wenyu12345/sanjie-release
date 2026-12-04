@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>三界争衡 v1.5.5 · 下载</title>
+<title>三界争衡 v1.5.6 · 下载</title>
 <style>
   :root{--gold:#e8c87a;--jade:#7fb98a;--line:#2a241d;}
   *{box-sizing:border-box}
@@ -34,9 +34,9 @@
   <div class="sub">仙 · 魔 · 妖　三城沙盒沙盘 · 像素大地图</div>
 
   <div class="card">
-    <div class="row"><span>版本</span><b>v1.5.5 · 营造不再误点</b></div>
+    <div class="row"><span>版本</span><b>v1.5.6 · 兴兵改成真打</b></div>
     <div class="row"><span>包名</span><b>com.xiaoyao.sanjie</b></div>
-    <div class="row"><span>大小</span><b>605 KB</b></div>
+    <div class="row"><span>大小</span><b>609 KB</b></div>
     <div class="row"><span>适配</span><b>Android 7.0 以上</b></div>
     <div class="row"><span>签名</span><b>CN=Xiaoyao（自签，非商店版）</b></div>
   </div>
@@ -44,7 +44,16 @@
   <a class="btn" href="https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk">下 载 安 装 包</a>
   <a class="ghost" href="https://aka.doubaocdn.com/s/YngxIHjQy9">先网页试玩（不用装）</a>
 
-  <h2>这一版：点「+」营造不再自己乱建，升级也点得动</h2>
+  <h2>这一版：兴兵不再是点一下就扣数值</h2>
+  <ul>
+    <li>旧的兴兵是一按就结算：算个战力比，赢了掠银、输了掉防，地图上什么都没有。这一版改成真打。</li>
+    <li>第一步<b>集结</b>：在自家校场聚兵 3 秒，门人与城兵都从本城守备里出，集结期间城防变虚。</li>
+    <li>第二步<b>行军</b>：你指挥队伍向敌主城走，行军途中点地图任意处即可改道，顶栏随时显示阶段与兵力。</li>
+    <li>第三步<b>拦截</b>：靠近城郊，守城方开城放出修士与守兵列阵拦路，两队人马在地图上各挂血条，自动对拼；门下气血见底会自服丹药，倒下的重伤回城。</li>
+    <li>第四步<b>破城</b>：拦截军不破，城墙一点防都不掉；打退他们，大军才进抵城下开始撞城，城防归零城池归我，府库与特产一并入账。打不过就败退回城，城兵折损、门人带伤。</li>
+  </ul>
+
+  <h2>上一版：点「+」营造不再自己乱建，升级也点得动</h2>
   <ul>
     <li>症状：想在空地营造，点一下「+」，多半自己就成了<b>坊市</b>；再点已建成的设施想升级，又像没反应。</li>
     <li>根因：手指抬起（touchend）之后，WebView 还会补发一次 click。这一下正好落在刚弹出的面板上——七选一里通常砸中第三格坊市；所以你没选就建好了。</li>
@@ -106,7 +115,7 @@
 
   <h2>校验</h2>
   <div class="card">
-    <div class="row"><span>SHA-256</span><code>0b93fbd62eb1bb9aea927c392311341428f97e6ad420dabf4aa8896e82ef5da0</code></div>
+    <div class="row"><span>SHA-256</span><code>c448a3d15273bff1a69bfaec90f6976c67fa468f20ec4cc30eb6ee5e4ed6abba</code></div>
   </div>
   <div class="tip">更新清单：<code>raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json</code></div>
 </div>

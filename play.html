@@ -148,7 +148,7 @@ const huntsOf = f => HUNT.filter(h => h.owner === f);
 /* 练级区归属随主城归属：夺下某城，其五区即归我 */
 const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
 /* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
-const APP_VER = '1.5.5';
+const APP_VER = '1.5.6';
 const VER_URLS = [
   'https://api.github.com/repos/wenyu12345/sanjie-release/contents/version.json?ref=main',
   'https://api.github.com/repos/wenyu12345/sanjie-release/releases/latest',
@@ -520,6 +520,7 @@ function tickLogic(dt) {
   monstersTick(dts);
   roamersTick(dts);
   unitsTick(dts);
+  warTick(dts);
   fxTick(dts);
   autoLedger(dts);
   if (S.msgT > 0) S.msgT -= dt;
@@ -1257,26 +1258,213 @@ function cityGuard(id) {
   return Math.round((t.hp || 0) * 0.55 + (t.army || 0) * 0.75);
 }
 function dispatch(target) {
+  return warStart(target);
+}
+/* 旧版“一点就结算”的出征留作 AI 军队结算用（resolveArmy），玩家走 warStart */
+/* ---------- 我师亲征：集结 → 行军（可指挥）→ 城郊拦截 → 破城 ---------- */
+const WAR = { gather: 3.0, speed: 0.036, detect: 0.155, engage: 0.0115, hit: 0.75, siege: 1.1, rout: 6 };
+function warOf() { return (S && S.war && S.war.phase) ? S.war : null; }
+function warPower() {
+  const w = warOf();
+  if (!w) return 0;
+  const mf = (w.men || []).reduce((s, m) => s + m.f, 0);
+  return Math.round(mf * 1.4 + (w.sold || 0) * 0.9 + S.rank * 15);
+}
+function foePower(w) {
+  const ff = (w.foe || []).reduce((s, m) => s + m.f, 0);
+  return Math.round(ff * 1.0 + (w.foeSold || 0) * 0.8);
+}
+function warStart(target) {
   const t = S.cities[target];
   if (!t || t.owner === 'you') return '该城已属我';
+  if (warOf()) return '大军已在途中，先鸣金或等这一战打完';
   if (S.silver < 260) return '军资不足（需 260）';
   S.silver -= 260;
-  const power = marchPower();
-  // 起兵即抽走本城守备，出征期间营门虚
   const home = S.cities[S.faction];
-  home.army = Math.max(0, Math.round(home.army * 0.85));
-  sendArmy(S.faction, target, 'you', power);
-  logLine('⚔ 我集结 ' + power + ' 众出征 ' + FACTION[target].city + '（敌守势 ' + cityGuard(target) + '），本城守备变薄');
-  // 第三城实时抄后路
-  const third = ['xian', 'mo', 'yao'].filter(k => k !== target && k !== S.faction)[0];
-  const tc = S.cities[third];
-  if (tc.owner !== 'you' && tc.army > 60 && Math.random() < 0.78) {
-    const pw = Math.round(tc.army * 0.7);
-    tc.army -= Math.round(pw * 0.5);
-    sendArmy(third, S.faction, 'ai', pw);
-    logLine('⚖ ' + FACTION[third].name + ' 侦得我集结远征，即刻出兵 ' + pw + ' 众抄我本营');
-  }
+  const sold = Math.max(1, Math.round((home.army || 0) * 0.85));
+  home.army = Math.max(0, (home.army || 0) - sold);
+  const men = [];
+  S.disciples.forEach((d, i) => {
+    if ((d.injured || 0) > 0) return;
+    men.push({ i: i, nm: d.name, lv: d.lv, f: Math.round(Fof(d)), hp: Math.round(d.hpMax || 100), max: Math.round(d.hpMax || 100) });
+  });
+  if (!men.length && sold < 8) return '门下都在养伤，城兵也不足，凑不出一军';
+  const p = CITY_HOME[S.faction], q = CITY_HOME[target];
+  S.war = {
+    to: target, phase: 'gather', t: 0, x: p.x, y: p.y,
+    tx: q.x, ty: q.y + 0.014, men: men, sold: sold,
+    foe: null, foeSold: 0, foePos: null, wall: Math.round(t.hp || 220),
+    ac: 0, killed: 0
+  };
+  logLine('⚔ 兴兵：' + FACTION[S.faction].city + ' 校场集结，门人 ' + men.length + ' 名、城兵 ' + sold + ' 众，军资 260');
+  logLine('⚑ 集结 3 秒后开拔，行军途中点地图即可改道；守军会出城拦截，打退他们城墙才掉防');
   return true;
+}
+function warWay(x, y) {
+  const w = warOf();
+  if (!w || w.phase !== 'march') return false;
+  w.tx = clamp(x, 0.02, 0.98); w.ty = clamp(y, 0.03, 0.97);
+  logLine('⚑ 改道：大军转向（' + Math.round(w.tx * 100) + ', ' + Math.round(w.ty * 100) + '）');
+  return true;
+}
+function warAbort(why) {
+  const w = warOf();
+  if (!w) return false;
+  (w.men || []).forEach(m => {
+    const d = S.disciples[m.i];
+    if (d && m.hp < (d.hp || d.hpMax || 100)) d.hp = Math.max(1, Math.round(m.hp));
+  });
+  const home = S.cities[S.faction];
+  home.army = Math.round((home.army || 0) + (w.sold || 0) * 0.55);
+  S.war = null;
+  logLine('⚑ ' + (why || '鸣金收兵') + '：残部退回 ' + FACTION[S.faction].city);
+  return true;
+}
+function warSpawnFoe(w) {
+  const t = S.cities[w.to];
+  const n = clamp(Math.round((t.army || 0) / 22), 3, 10);
+  const per = Math.max(28, Math.round(((cityGuard(w.to) || 200) * 0.45) / n));
+  w.foe = [];
+  for (let i = 0; i < n; i++) w.foe.push({ f: per, hp: 42, max: 42 });
+  w.foeSold = Math.round((t.army || 0) * 0.3);
+  w.foePos = { x: CITY_HOME[w.to].x, y: CITY_HOME[w.to].y + 0.018 };
+  t.army = Math.max(0, (t.army || 0) - w.foeSold);
+  logLine('🛡 ' + FACTION[w.to].name + ' 开城迎战：' + n + ' 名修士、' + w.foeSold + ' 众守兵出城拦截');
+}
+function warField(w, dt) {
+  w.ac += dt;
+  if (w.ac < WAR.hit) return;
+  w.ac -= WAR.hit;
+  const A = warPower() * rnd(0.9, 1.1), D = foePower(w) * rnd(0.9, 1.1);
+  const la = A / Math.max(1, D), lr = D / Math.max(1, A);
+  // 我方：城兵先挡刀，再轮到门人
+  let dmg = Math.round(clamp(lr, 0.15, 5) * 14);
+  if (w.sold > 0) {
+    const cut = Math.min(w.sold, Math.round(clamp(lr, 0.15, 5) * 5));
+    w.sold -= cut;
+    dmg = Math.max(0, dmg - cut * 4);
+  }
+  if (dmg > 0 && w.men.length) {
+    const m = w.men[Math.floor(Math.random() * w.men.length)];
+    m.hp -= dmg;
+    if (m.hp <= 0) {
+      const d = S.disciples[m.i];
+      if (d) { d.injured = 1; d.hp = 1; d.st8 = 'rest'; }
+      w.men = w.men.filter(x => x !== m);
+      addFx('倒下', w.x, w.y - 0.004, '#e06060');
+      logLine('✝ ' + m.nm + ' 力战不支，重伤被抬下阵');
+    } else if (m.hp < m.max * 0.42) {
+      // 阵前自服药：库房有丹就先保命
+      const d = S.disciples[m.i];
+      const before = m.hp;
+      if (d && usePill(d, '气血将尽')) {
+        m.hp = Math.min(m.max, Math.round(d.hp));
+        logLine('✦ ' + m.nm + ' 阵前服丹，气血由 ' + Math.round(before) + ' 回至 ' + Math.round(m.hp));
+        addFx('服丹', w.x, w.y - 0.006, '#9ad0a0');
+      }
+    }
+  }
+  // 敌方
+  let fd = Math.round(clamp(la, 0.15, 5) * 14);
+  if (w.foeSold > 0) {
+    const cut = Math.min(w.foeSold, Math.round(clamp(la, 0.15, 5) * 5));
+    w.foeSold -= cut;
+    fd = Math.max(0, fd - cut * 4);
+  }
+  if (fd > 0 && w.foe && w.foe.length) {
+    const m = w.foe[Math.floor(Math.random() * w.foe.length)];
+    m.hp -= fd;
+    if (m.hp <= 0) {
+      w.foe = w.foe.filter(x => x !== m);
+      w.killed++;
+      addFx('斩敌', w.foePos ? w.foePos.x : w.x, (w.foePos ? w.foePos.y : w.y) - 0.004, '#e8c87a');
+    }
+  }
+  if (!w.men.length && w.sold <= 0) {
+    w.phase = 'rout'; w.t = 0;
+    logLine('✘ 我军被截在城郊，门人尽伤、城兵溃散，只得退兵');
+    return;
+  }
+  if ((!w.foe || !w.foe.length) && w.foeSold <= 0) {
+    w.phase = 'siege'; w.ac = 0;
+    logLine('⚔ 拦截军尽破！我军进抵 ' + FACTION[w.to].city + ' 城下，开始撞城');
+  }
+}
+function warWin(w) {
+  const t = S.cities[w.to];
+  t.owner = 'you'; t.hp = 90; t.hpMax = Math.max(90, t.hpMax || 90);
+  const loot = Math.round((t.res || 0) * 0.5) + (t.spec || 0) * SPEC[w.to].price;
+  if (loot > 0) { S.silver += loot; t.res = 0; t.spec = 0; }
+  (w.men || []).forEach(m => {
+    const d = S.disciples[m.i];
+    if (d && m.hp < (d.hp || d.hpMax)) d.hp = Math.max(1, Math.round(m.hp));
+  });
+  S.merit += 6;
+  S.war = null;
+  logLine('🏴 城破！' + FACTION[w.to].name + ' 归我，府库与' + SPEC[w.to].name + '尽入我手（' + loot + ' 两）');
+  checkWin();
+  return true;
+}
+function warTick(dt) {
+  const w = warOf();
+  if (!w) return;
+  if (w.phase === 'gather') {
+    w.t += dt;
+    if (w.t >= WAR.gather) {
+      w.phase = 'march';
+      logLine('⚑ 集结毕，大军开拔，向 ' + FACTION[w.to].city + ' 进发');
+    }
+    return;
+  }
+  if (w.phase === 'march') {
+    const px = w.x * WW, py = w.y * WH, tx = w.tx * WW, ty = w.ty * WH;
+    const dx = tx - px, dy = ty - py, len = Math.hypot(dx, dy);
+    if (len > 2) {
+      const step = WAR.speed * WW * dt;
+      w.x += (dx / len) * Math.min(step, len) / WW;
+      w.y += (dy / len) * Math.min(step, len) / WH;
+    }
+    const q = CITY_HOME[w.to];
+    const dc = Math.hypot((w.x - q.x) * WW, (w.y - q.y) * WH);
+    if (!w.foe && dc < WAR.detect * WW) warSpawnFoe(w);
+    if (w.foe && w.foe.length && w.foePos) {
+      const ep = w.foePos;
+      const ex = ep.x * WW, ey = ep.y * WH;
+      const dx2 = w.x * WW - ex, dy2 = w.y * WH - ey, l2 = Math.hypot(dx2, dy2);
+      if (l2 > 2) {
+        const s2 = WAR.speed * 1.2 * WW * dt;
+        ep.x += (dx2 / l2) * Math.min(s2, l2) / WW;
+        ep.y += (dy2 / l2) * Math.min(s2, l2) / WH;
+      }
+      if (l2 < WAR.engage * WW) {
+        w.phase = 'field'; w.ac = 0;
+        logLine('⚔ 城郊接战：' + FACTION[w.to].name + ' 拦截军扑上，我军 ' + (w.men.length + ' 名门人、' + w.sold + ' 众城兵'));
+      }
+    }
+    return;
+  }
+  if (w.phase === 'field') { warField(w, dt); return; }
+  if (w.phase === 'siege') {
+    w.ac += dt;
+    if (w.ac < WAR.siege) return;
+    w.ac -= WAR.siege;
+    if (!w.men.length) {
+      w.phase = 'rout'; w.t = 0;
+      logLine('✘ 城下人丁尽伤，无人撞城，只得退兵');
+      return;
+    }
+    const dmg = Math.max(6, Math.round(warPower() * 0.13));
+    const t = S.cities[w.to];
+    w.wall = Math.max(0, (w.wall || 0) - dmg);
+    addFx('撞城-' + dmg, CITY_HOME[w.to].x, CITY_HOME[w.to].y - 0.012, '#e8c87a');
+    if (w.wall <= 0) { warWin(w); return; }
+    logLine('🏹 撞城：' + FACTION[w.to].city + ' 城防 -' + dmg + '（余 ' + w.wall + '）');
+    return;
+  }
+  if (w.phase === 'rout') {
+    w.t += dt;
+    if (w.t >= WAR.rout) warAbort('败退');
+  }
 }
 function save() { try { localStorage.setItem('sanJie_v3', JSON.stringify(S)); } catch (e) {} }
 function load() { try { const r = localStorage.getItem('sanJie_v3'); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
@@ -1304,6 +1492,9 @@ function migrateSave() {
   if (!S.inv || typeof S.inv !== 'object') S.inv = {};
   if (typeof S.arrT !== 'number') S.arrT = 0;
   if (typeof S.brew !== 'number') S.brew = 0;
+  // 亲征状态：字段不全（旧档或改版残留）就丢掉，避免行军状态炸帧
+  if (S.war && (!S.war.phase || !S.war.to || !S.cities[S.war.to])) S.war = null;
+  if (S.war && !Array.isArray(S.war.men)) S.war.men = [];
   // 城设施 / 特产 / 城等：旧档没有设施台账，按旧城等折算一遍，别让它一键退回山寨
   ['xian', 'mo', 'yao'].forEach(k => {
     const cc = S.cities[k];
@@ -1398,8 +1589,10 @@ function camTo(x, y) {
 
 /* ---------- 主循环 ---------- */
 let lastT = 0;
+let _hudAcc = 0;
 function loop(ts) {
   if (!lastT) lastT = ts;
+
   const dt = Math.min(0.06, (ts - lastT) / 1000);
   lastT = ts;
   if (cv && (cv.clientWidth !== CW || cv.clientHeight !== CH)) resize();
@@ -1409,6 +1602,8 @@ function loop(ts) {
     cam.x += (cam.tx - cam.x) * Math.min(1, dt * 6);
     cam.y += (cam.ty - cam.y) * Math.min(1, dt * 6);
     try { draw(); } catch (e) { guardErr(e, 'draw'); }
+    // 亲征在途时每秒刷一次顶栏（阶段/兵力/城防都在变）
+    if (warOf()) { _hudAcc += dt; if (_hudAcc > 1) { _hudAcc = 0; try { hud(); } catch (e) {} } }
   }
   requestAnimationFrame(loop);
 }
@@ -1443,6 +1638,7 @@ function draw() {
   drawTown();
   drawCities();
   drawUnits();
+  drawWar();
   drawMonsters();
   drawRoamers();
   drawDisciples();
@@ -2121,8 +2317,76 @@ function drawRoamers() {
     cx.fillStyle = '#c05040'; cx.fillRect(sx - 6, sy + 2, Math.round(12 * Math.max(0, r.hp / r.hpMax)), 1);
   });
 }
-function drawUnits() {
-  S.units.forEach(u => {
+/* 亲征：把集结、行军、城郊拦截、撞城都画在地图上 */
+function squadDraw(sx, sy, col, n, hm, label, hpPct) {
+  const k = Math.max(1, Math.min(9, n));
+  for (let i = 0; i < k; i++) {
+    const ox = ((i % 4) - 1.5) * 3, oy = Math.floor(i / 4) * 4;
+    cx.fillStyle = '#241a12'; cx.fillRect(sx + ox, sy + oy - 4, 2, 2);
+    cx.fillStyle = i % 2 ? shade(col, -0.12) : col;
+    cx.fillRect(sx + ox, sy + oy - 2, 2, 3);
+    cx.fillStyle = shade(col, -0.35); cx.fillRect(sx + ox, sy + oy + 1, 2, 1);
+  }
+  // 旗
+  cx.fillStyle = col; cx.fillRect(sx + 6, sy - 10, 1, 10); cx.fillRect(sx + 7, sy - 10, 4, 3);
+  // 血条
+  if (hpPct !== undefined) {
+    cx.fillStyle = 'rgba(0,0,0,0.7)'; cx.fillRect(sx - 7, sy - 14, 16, 2);
+    cx.fillStyle = hpPct > 0.55 ? '#8fbf6a' : (hpPct > 0.25 ? '#d9b24a' : '#d05050');
+    cx.fillRect(sx - 7, sy - 14, Math.max(0, Math.round(16 * hpPct)), 2);
+  }
+  if (label) {
+    cx.font = '6px monospace'; cx.textAlign = 'center';
+    cx.fillStyle = 'rgba(0,0,0,0.85)'; cx.fillText(label, sx + 1, sy + 16);
+    cx.fillStyle = col; cx.fillText(label, sx, sy + 15);
+  }
+}
+function drawWar() {
+  const w = warOf();
+  if (!w) return;
+  const to = CITY_HOME[w.to], home = CITY_HOME[S.faction];
+  // 行军目标虚线（只在行军时）
+  if (w.phase === 'march') {
+    cx.setLineDash && cx.setLineDash([2, 3]);
+    cx.strokeStyle = 'rgba(232,200,122,0.35)'; cx.lineWidth = 1;
+    cx.beginPath();
+    cx.moveTo(WX(w.x), WY(w.y)); cx.lineTo(WX(w.tx), WY(w.ty));
+    cx.stroke();
+    cx.setLineDash && cx.setLineDash([]);
+    // 目标点
+    cx.strokeStyle = 'rgba(232,200,122,0.7)';
+    cx.beginPath(); cx.arc(WX(w.tx), WY(w.ty), 4, 0, 6.283); cx.stroke();
+  }
+  // 我方
+  const hp = w.men.length ? w.men.reduce((s, m) => s + m.hp, 0) / w.men.reduce((s, m) => s + m.max, 0) : 0.15;
+  squadDraw(WX(w.x), WY(w.y), '#e8c87a', w.men.length + Math.round(w.sold / 12),
+    w.men.length, '我师 ' + w.men.length + '修', hp);
+  // 敌方拦截军
+  if (w.foe && w.foe.length) {
+    const p = w.foePos || { x: to.x, y: to.y + 0.018 };
+    const fhp = w.foe.reduce((s, m) => s + Math.max(0, m.hp), 0) / w.foe.reduce((s, m) => s + m.max, 0);
+    squadDraw(WX(p.x), WY(p.y), '#d05050', w.foe.length + Math.round(w.foeSold / 12),
+      w.foe.length, '拦截 ' + w.foe.length + '修', fhp);
+  }
+  // 阶段字
+  const tip = { gather: '集结中 ' + Math.max(0, Math.ceil(3 - w.t)) + 's',
+                march: '行军 · 点地图改道',
+                field: '城郊野战',
+                siege: '撞城 ' + Math.round(w.wall) + '/' + Math.round(S.cities[w.to].hpMax || 220),
+                rout: '败退回城' }[w.phase];
+  if (tip) {
+    cx.font = '7px monospace'; cx.textAlign = 'center';
+    cx.fillStyle = 'rgba(0,0,0,0.85)'; cx.fillText(tip, WX(w.x) + 1, WY(w.y) - 18);
+    cx.fillStyle = w.phase === 'field' || w.phase === 'siege' ? '#e8a06a' : '#e8c87a';
+    cx.fillText(tip, WX(w.x), WY(w.y) - 19);
+  }
+  // 从我家到敌城的方向提示（集结时）
+  if (w.phase === 'gather') {
+    cx.strokeStyle = 'rgba(232,200,122,0.25)'; cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(WX(home.x), WY(home.y)); cx.lineTo(WX(to.x), WY(to.y)); cx.stroke();
+  }
+}
+function drawUnits() {  S.units.forEach(u => {
     const sx = WX(u.x), sy = WY(u.y);
     if (sx < -10 || sx > VW + 10) return;
     const mine = u.side === 'you';
@@ -2186,6 +2450,14 @@ function hud() {
     '<span style="color:' + SPEC[S.faction].c + '">' + SPEC[S.faction].name + ' ' + (S.spec || 0) + '</span>' +
     '</div>' +
     '<div class="hp"><i style="width:' + Math.max(0, Math.min(100, c.hp / c.hpMax * 100)) + '%"></i></div>';
+  // 亲征在途：把阶段挂在 HUD 上（点它等同于点「兴兵」看战报）
+  const w = warOf();
+  if (w) {
+    const ph = { gather: '集结', march: '行军', field: '城郊野战', siege: '撞城', rout: '败退' }[w.phase] || w.phase;
+    el.innerHTML += '<div class="r2" style="color:#e8a06a" onclick="openWar()">⚔ 伐' + FACTION[w.to].name + '：' + ph +
+      ' · 我师 ' + w.men.length + '修/' + w.sold + '兵' +
+      (w.phase === 'siege' ? ' · 城防 ' + Math.round(w.wall) : '') + '（点看战报）</div>';
+  }
   const lg = document.getElementById('log');
   if (lg) lg.innerHTML = S.log.slice(0, 3).map((t, i) => '<p class="l' + i + '">' + t + '</p>').join('');
   document.getElementById('speed').textContent = 'x' + S.speed;
@@ -2236,6 +2508,9 @@ function tapAt(clientX, clientY) {
     camTo(((p.sx - m.x) / m.w) * WW - VW / 2, ((p.sy - m.y) / m.h) * WH - VH / 2);
     return;
   }
+  // 大军在途：点地图即改道（行军阶段优先于一切面板）
+  const w = warOf();
+  if (w && w.phase === 'march') { warWay(p.x, p.y); hud(); return; }
   // 建筑
   for (const sl of S.slots) {
     const sp = slotPos(sl.i);
@@ -2404,6 +2679,22 @@ window.doRecruit = function () { const r = recruit(); if (r !== true) toastText(
 function openWar(force) {
   /* 按钮 onclick 会把 MouseEvent 当参数传进来，只认城名 */
   if (typeof force !== 'string' || !S.cities[force] || !FACTION[force]) force = null;
+  const w = warOf();
+  if (w) {
+    const t = S.cities[w.to];
+    const ph = { gather: '校场集结', march: '行军', field: '城郊野战', siege: '撞城', rout: '败退回城' }[w.phase] || w.phase;
+    modal('<div class="mt">战报 · 伐 ' + FACTION[w.to].name + '（' + ph + '）</div>' +
+      '<div class="ms">我师 <b>' + w.men.length + '</b> 修 · <b>' + w.sold + '</b> 兵 · 战力 ' + warPower() + '</div>' +
+      (w.foe && w.foe.length
+        ? '<div class="ms">拦截军 <b>' + w.foe.length + '</b> 修 · <b>' + w.foeSold + '</b> 兵 · 战力 ' + foePower(w) + '</div>'
+        : '<div class="ms" style="color:#b9a583">守军还没出城——靠近城郊他们才会开城拦截。</div>') +
+      (w.phase === 'siege' ? '<div class="ms">城防 <b>' + Math.round(w.wall) + '</b> / ' + Math.round(t.hpMax || 220) + '，打到 0 城就归我</div>' : '') +
+      (w.phase === 'march' ? '<div class="ms">点地图任意处，大军就改向那里走。</div>' : '') +
+      (w.phase === 'field' ? '<div class="ms">野战自动对拼，血条见地图；打退拦截军才会进到城下。</div>' : '') +
+      '<button class="mb" onclick="warGate()">直取城门</button>' +
+      '<button class="mb ghost" onclick="doAbort()">鸣金收兵</button>');
+    return;
+  }
   const targets = (force ? [force] : ['xian', 'mo', 'yao'].filter(k => k !== S.faction && S.cities[k] && S.cities[k].owner !== 'you'));
   if (!targets.length) return modal('<div class="mt">三城已归我</div><button class="mb ghost" onclick="closeModal()">关闭</button>');
   const pw = marchPower();
@@ -2418,7 +2709,17 @@ function openWar(force) {
     '<div class="ms" style="color:#b9a583">攻不下不白跑：撞塌一段城防，守势随之塌，多撞两回即可破城。</div>' +
     rows + '<button class="mb ghost" onclick="closeModal()">按兵不动</button>');
 }
-window.doWar = function (k) { const r = dispatch(k); if (r !== true) toastText(r); closeModal(); hud(); save(); };
+window.doWar = function (k) {
+  const r = dispatch(k);
+  if (r !== true) toastText(r);
+  closeModal(); hud(); save();
+};
+window.warGate = function () {
+  const w = warOf();
+  if (w && w.to) { const q = CITY_HOME[w.to]; warWay(q.x, q.y + 0.014); }
+  closeModal(); hud(); save();
+};
+window.doAbort = function () { warAbort('鸣金收兵'); closeModal(); hud(); save(); };
 function facAIDesc(t, lv) {
   if (t === 'wall') return '城防上限 +' + (lv * 18);
   if (t === 'wu') return '募兵 +' + (lv * 4) + ' / 月，兵上限 +' + (lv * 14);
@@ -2459,7 +2760,9 @@ function openCity(id) {
     html += '<button class="mb" onclick="doSellSpec()">售出' + sp.name + ' ' + S.spec + ' 件 · 得 ' + (S.spec * sp.price) + ' 两</button>';
   }
   if (!own) {
-    html += '<button class="mb" onclick="doWar(\'' + id + '\')">兴兵伐此城（军资 260）</button>';
+    const inWar = !!warOf();
+    html += '<div class="ms" style="color:#b9a583">兴兵不是一点就扣：先在自家校场集结 3 秒，再由你指挥向此城行军（点地图可改道）；靠近城郊，守军会开城出拦截，把拦截的门人与守兵打趴，城墙才会掉防，防尽则城归我。</div>' +
+      '<button class="mb"' + (inWar ? ' disabled' : '') + ' onclick="doWar(\'' + id + '\')">兴兵伐此城（军资 260）</button>';
   } else if (!mine) {
     html += '<div class="ms">此城已归我，每月上缴府库三成半与全部特产，不再自主营造。</div>';
   }
@@ -2709,6 +3012,28 @@ function boot() {
       if (parts.indexOf('pills') >= 0) {
         DATA.items.filter(x => x.cat === '丹药').forEach(x => { S.inv[x.id] = (S.inv[x.id] || 0) + 2; });
         draw(); hud();
+      }
+      const wmode = parts.find(p => p === 'warfield' || p === 'warmarch' || p === 'warsiege');
+      if (wmode) {
+        S.silver = Math.max(S.silver, 1200);
+        warStart('mo');
+        for (let i = 0; i < 6000; i++) {
+          tickLogic(0.05);
+          const w = warOf();
+          if (!w) break;
+          if (wmode === 'warmarch' && w.phase === 'march' && w.x > 0.52) break;
+          if (wmode === 'warfield' && w.phase === 'field' && w.foeSold < 16) break;
+          if (wmode === 'warsiege' && w.phase === 'siege') break;
+        }
+        S.paused = true;
+        const ww = warOf();
+        if (ww) {
+          const q0 = CITY_HOME[ww.to];
+          const mx = (ww.x + q0.x) / 2, my = (ww.y + q0.y) / 2;
+          camTo(mx * WW - VW / 2, my * WH - VH / 2);
+        } else { const q = CITY_HOME['mo']; camTo(q.x * WW - VW / 2, q.y * WH - VH / 2); }
+        draw(); hud();
+        if (wmode !== 'warmarch') openWar();
       }
       if (parts.indexOf('war') >= 0) openWar();
       if (parts.indexOf('store') >= 0 && parts.indexOf('kit') < 0) openStore();
