@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>三界争衡 v1.5.3 · 下载</title>
+<title>三界争衡 v1.5.4 · 下载</title>
 <style>
   :root{--gold:#e8c87a;--jade:#7fb98a;--line:#2a241d;}
   *{box-sizing:border-box}
@@ -34,7 +34,7 @@
   <div class="sub">仙 · 魔 · 妖　三城沙盒沙盘 · 像素大地图</div>
 
   <div class="card">
-    <div class="row"><span>版本</span><b>v1.5.3 · 兴兵修好了</b></div>
+    <div class="row"><span>版本</span><b>v1.5.4 · 更新真能查到了</b></div>
     <div class="row"><span>包名</span><b>com.xiaoyao.sanjie</b></div>
     <div class="row"><span>大小</span><b>605 KB</b></div>
     <div class="row"><span>适配</span><b>Android 7.0 以上</b></div>
@@ -42,9 +42,19 @@
   </div>
 
   <a class="btn" href="https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk">下 载 安 装 包</a>
-  <a class="ghost" href="https://aka.doubaocdn.com/s/GdjCWTWgU2">先网页试玩（不用装）</a>
+  <a class="ghost" href="https://aka.doubaocdn.com/s/n4LrcVUVex">先网页试玩（不用装）</a>
 
-  <h2>这一版：兴兵点开就能用</h2>
+  <h2>这一版：检查更新终于认得出新版本</h2>
+  <ul>
+    <li>症状：游戏里点「检查更新」，永远是「已是最新」，哪怕服务器上已经发了新版。</li>
+    <li>根因：版本比较写的是 <b>parseFloat("1.5.2")</b>，结果只有 <b>1.5</b>——1.5.2 和 1.5.3 都算 1.5，被判成同一版，于是直接回「已是最新」。所以 1.5.x 之间从没自动更新成功过，每次都得手动装。</li>
+    <li>改法：按段比较，1.5.2 → 10502、1.5.3 → 10503，补丁号差一位也认得出。</li>
+    <li>顺带改掉「一有回音就收工」：现在逐个源问下来取<b>版本最高</b>的那个，任一源给出比本机新的才收网，撞上旧缓存源不会再误判。</li>
+    <li>新增 GitHub releases/latest 作第二源；每源 7 秒超时、总限 14 秒，面板全程能点能关；关窗即作废本轮探测。</li>
+    <li>注意：<b>这一版要手动装一次</b>。旧包里的比较逻辑是坏的，它自己认不出 1.5.4；装上这版之后，往后的版本游戏内就能自动下载安装了。</li>
+  </ul>
+
+  <h2>上一版：兴兵点开就能用</h2>
   <ul>
     <li>症状：底部「兴兵」一按就弹红字 <b>TypeError: Cannot read properties of undefined (reading 'name')</b>，面板根本不出来。</li>
     <li>根因：按钮直接把 onclick 指向 openWar，浏览器会把点击事件当第一个参数传进来，代码却把它当成城名去查 <b>FACTION[k].name</b>，查不到就抛错。v1.5.x 给 openWar 加了「指定某城」参数才暴露出来。</li>
@@ -88,7 +98,7 @@
 
   <h2>校验</h2>
   <div class="card">
-    <div class="row"><span>SHA-256</span><code>c13f529d69443b5a85a810159109c246c2c84328290c91d306cfa24ed3e9f664</code></div>
+    <div class="row"><span>SHA-256</span><code>28917eb7e55afcca939b8bd61e16809abff894157564ac06452378b88ec87b93</code></div>
   </div>
   <div class="tip">更新清单：<code>raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json</code></div>
 </div>

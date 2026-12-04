@@ -148,11 +148,12 @@ const huntsOf = f => HUNT.filter(h => h.owner === f);
 /* 练级区归属随主城归属：夺下某城，其五区即归我 */
 const zoneMine = h => !!(h && S && S.cities[h.owner] && S.cities[h.owner].owner === 'you');
 /* 游戏内更新：固定更新源（jsDelivr 同步 GitHub 仓库，国内可达） */
-const APP_VER = '1.5.3';
+const APP_VER = '1.5.4';
 const VER_URLS = [
   'https://api.github.com/repos/wenyu12345/sanjie-release/contents/version.json?ref=main',
-  'https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
+  'https://api.github.com/repos/wenyu12345/sanjie-release/releases/latest',
   'https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
+  'https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/version.json',
   'https://github.com/wenyu12345/sanjie-release/raw/main/version.json'
 ];
 const DL_PAGE = 'https://github.com/wenyu12345/sanjie-release/releases/latest';
@@ -2276,6 +2277,7 @@ function closeModal() {
   // 关窗即停掉在途的更新查询，别让回调往已关闭的面板上写
   if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
   window.__updCb = null;
+  window.__updRun = null;      // 关窗即作废这一轮探测，迟到回调不会再写面板
 }
 window.closeModal = closeModal;
 
@@ -2508,17 +2510,27 @@ function openMenu() {
 }
 
 /* ---------- 游戏内更新：查源 → 下载 → 拉起安装 ---------- */
-function verNum(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
+/* 版本号要按段比较：parseFloat('1.5.2') 只会得到 1.5，等于把 1.5.x 全当成同一版 */
+function verNum(v) {
+  const p = String(v == null ? '' : v).replace(/[^0-9.]/g, '').split('.').filter(s => s !== '').map(Number);
+  let n = 0;
+  for (let i = 0; i < 3; i++) n = n * 100 + (p[i] || 0);
+  return n;          // 1.5.2 → 10502，1.5.3 → 10503
+}
 window.__upd = null;
+window.__updGen = 0;
 window.doUpdate = function () {
   window.__upd = null;
   window.__updCb = null;
   if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
+  window.__updGen = (window.__updGen || 0) + 1;
+  const gen = window.__updGen;
+  window.__updRun = { gen: gen, best: null, done: false, timer: null, t0: Date.now() };
   modal('<div class="mt">检查更新</div>' +
     '<div class="ms">当前版本 v' + APP_VER + '</div>' +
     '<div class="ms" id="updbox">正在连接更新源…（界面不会卡，等几秒就好）</div>' +
     '<button class="mb ghost" id="updclose" onclick="closeModal()">关闭</button>');
-  updTry(0);
+  updAsk(gen, 0);
 };
 /* 取回的可能是 GitHub Contents API 的 base64 外壳，拆成真正的清单文本 */
 function updDecode(txt) {
@@ -2537,39 +2549,65 @@ function updDecode(txt) {
   }
   return '';
 }
-/* 逐源回退；原生桥走异步线程，浏览器走 fetch，均带 9 秒超时，绝不冻界面 */
-function updTry(i) {
-  if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
-  if (i >= VER_URLS.length) { window.__updCb = null; updResult(''); return; }
-  const box = document.getElementById('updbox');
-  if (box && i > 0) box.innerHTML = '第 ' + (i + 1) + ' 个源也没回，继续换源…';
-  const nat = window.AndroidBridge;
-  const ok = t => {
-    const g = updDecode(t);
-    if (g) updResult(g); else updTry(i + 1);
-  };
-  const fail = () => { window.__updCb = null; updTry(i + 1); };
-  if (nat && nat.httpGetAsync) {
-    window.__updCb = function (txt) {
-      if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
-      window.__updCb = null;
-      ok(txt);
+/* 逐源探测，但绝不轻信单个源：把每个源的结果都记下来取版本最高的那个，任一源给出比本机新的就立刻收网 */
+function updInfo(txt) {
+  const g = updDecode(txt);
+  if (!g) return null;
+  let o = null;
+  try { o = JSON.parse(g); } catch (e) { return null; }
+  if (!o) return null;
+  if (!o.version && o.tag_name) {          // releases/latest 的外壳：只有 tag_name
+    o = {
+      version: String(o.tag_name).replace(/^v/i, ''),
+      apk_url: 'https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk',
+      notes: '', mode: ''
     };
-    window.__updTimer = setTimeout(fail, 9000);
-    try { nat.httpGetAsync(VER_URLS[i], '__updCb'); } catch (e) { fail(); }
+  }
+  return (o && o.version) ? o : null;
+}
+/* 单飞式的逐源探测：每个源的结果都记下、取版本最高者，任一源给出比本机新的就立刻收网；
+   迟到/中途关窗的回调一律按代次作废，不会再往面板上写 */
+function updDone(gen, o) {
+  const run = window.__updRun;
+  if (!run || run.gen !== gen || run.done) return;
+  run.done = true;
+  if (run.timer) { clearTimeout(run.timer); run.timer = null; }
+  window.__updCb = null;
+  updResult(o ? JSON.stringify(o) : '');
+}
+function updAsk(gen, i) {
+  const run = window.__updRun;
+  if (!run || run.gen !== gen || run.done) return;
+  if (i >= VER_URLS.length || Date.now() - run.t0 > 14000) return updDone(gen, run.best);
+  const box = document.getElementById('updbox');
+  if (box && i > 0) box.innerHTML = '第 ' + (i + 1) + ' 个源…（还没查到比 v' + APP_VER + ' 更新的）';
+  const url = VER_URLS[i];
+  let settled = false;
+  const settle = t => {
+    if (settled) return;
+    const r2 = window.__updRun;
+    if (!r2 || r2.gen !== gen || r2.done) return;
+    settled = true;
+    if (r2.timer) { clearTimeout(r2.timer); r2.timer = null; }
+    const o = t ? updInfo(t) : null;
+    if (o && (!r2.best || verNum(o.version) > verNum(r2.best.version))) r2.best = o;
+    if (r2.best && verNum(r2.best.version) > verNum(APP_VER)) return updDone(gen, r2.best);
+    updAsk(gen, i + 1);
+  };
+  run.timer = setTimeout(() => settle(''), 7000);
+  const nat = window.AndroidBridge;
+  if (nat && nat.httpGetAsync) {
+    window.__updCb = function (txt) { settle(txt); };
+    try { nat.httpGetAsync(url, '__updCb'); } catch (e) { settle(''); }
     return;
   }
   if (nat && nat.httpGet) {            // 老壳兜底：同步拉，但仍限一个源
     let txt = '';
-    try { txt = nat.httpGet(VER_URLS[i]) || ''; } catch (e) { txt = ''; }
-    ok(txt);
+    try { txt = nat.httpGet(url) || ''; } catch (e) { txt = ''; }
+    settle(txt);
     return;
   }
-  window.__updTimer = setTimeout(fail, 9000);
-  fetch(VER_URLS[i], { cache: 'no-store' }).then(r => r.text()).then(t => {
-    if (window.__updTimer) { clearTimeout(window.__updTimer); window.__updTimer = null; }
-    ok(t);
-  }).catch(() => fail());
+  fetch(url, { cache: 'no-store' }).then(r => r.text()).then(settle).catch(() => settle(''));
 }
 function updResult(txt) {
   const box = document.getElementById('updbox');
