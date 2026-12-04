@@ -8,10 +8,10 @@
   "sha256": "c448a3d15273bff1a69bfaec90f6976c67fa468f20ec4cc30eb6ee5e4ed6abba",
   "published": "2026-12-04",
   "notes": "兴兵改成真打：自家校场先集结 3 秒，再由你指挥向敌城行军，行军途中点地图任意处就能改道|靠近城郊，守城方会开城放出修士与守兵来拦截；拦截军不破，城墙一点防都不掉|城郊野战自动对拼，两队人马在地图上各挂血条，门下气血见底会自服丹保命，倒下的门人重伤回城|打退拦截军后大军进抵城下开始撞城，城防归零城池就归我，府库与特产一并入账；打不过就败退回城|行军/野战/撞城三个阶段挂在顶栏，点它可看战报，也能一键直取城门或鸣金收兵",
-  "apk_url": "https://aka.doubaocdn.com/s/j8IWi87eUk",
-  "apk_url_backup": "https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/sanjie-1.5.6-c448a3d1.apk",
+  "apk_url": "https://ghproxy.net/https://raw.githubusercontent.com/wenyu12345/sanjie-release/main/sanjie-1.5.6-c448a3d1.apk",
+  "apk_url_backup": "https://ghproxy.net/https://github.com/wenyu12345/sanjie-release/releases/latest/download/sanjie.apk",
   "apk_name": "sanjie.apk",
-  "download_page": "https://aka.doubaocdn.com/s/sYqRpKu4Cn",
+  "download_page": "https://aka.doubaocdn.com/s/2emNFuYkDV",
   "web_play": "https://aka.doubaocdn.com/s/k6kUVNiely",
   "repo": "https://github.com/wenyu12345/sanjie-release"
 }
